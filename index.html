@@ -901,7 +901,7 @@ function closeFs(){
   fs.classList.remove('open');
   fs.setAttribute('aria-hidden','true');
   fsFrame.removeAttribute('src');
-  document.body.classList.remove('locked');
+  document.body.classList.toggle('locked',viewer.classList.contains('open'));
 }
 document.getElementById('vFull').addEventListener('click',openFs);
 document.getElementById('fsBack').addEventListener('click',closeFs);
