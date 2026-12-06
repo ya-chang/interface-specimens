@@ -67,7 +67,10 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
 .row{
   position:relative;border-radius:14px;margin-bottom:10px;overflow:hidden;
   background:var(--dark2);border:1px solid rgba(255,255,255,.07);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
+.row.pressing{border-color:rgba(255,255,255,.24);background:#24211a}
+.row.spent{background:transparent;border-color:transparent;pointer-events:none}
 .front{
   position:relative;z-index:2;display:flex;gap:10px;align-items:flex-start;
   padding:13px 12px;background:var(--dark2);border-radius:14px;
@@ -87,6 +90,7 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
   flex-shrink:0;font-size:10px;color:#ff9d92;border:1px solid rgba(255,59,48,.32);
   border-radius:6px;padding:3px 7px;margin-top:2px;background:rgba(255,59,48,.06);
 }
+.list[data-mode="dust"] .trash,
 .list[data-mode="element"] .trash,
 .list[data-mode="swipe"] .trash{display:none}
 .acts{position:absolute;top:1px;right:1px;bottom:1px;width:160px;display:flex;z-index:1;border-radius:13px;overflow:hidden;background:var(--dark2)}
@@ -108,6 +112,27 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
   margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
   background:#2e2a21;color:#b9b09e;font-style:normal;font-size:13px;
 }
+.menu-scrim{
+  position:fixed;inset:0;z-index:80;background:rgba(8,7,5,.3);
+  opacity:0;pointer-events:none;transition:opacity .18s;
+}
+.menu-scrim.show{opacity:1;pointer-events:auto}
+.menu{
+  position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:81;
+  width:min(360px,calc(100vw - 32px));
+  border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+  background:#262219;box-shadow:0 24px 60px -14px rgba(0,0,0,.75);
+  opacity:0;transform:translate(-50%,18px) scale(.98);pointer-events:none;
+  transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.menu.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.menu-title{margin:0;padding:10px 14px 9px;font-size:10px;letter-spacing:.06em;color:#8f8778;text-align:center;background:#221f19;border-bottom:1px solid rgba(255,255,255,.07)}
+.menu button{display:block;width:100%;height:49px;font-size:13px;background:#2a261d;border-bottom:1px solid rgba(255,255,255,.07)}
+.menu button:last-child{border-bottom:0}
+.menu .mdel{color:#ff6a5e;font-weight:600}
+.menu .mcancel{color:#d7d0c2;background:#211e18}
+.phone.menu-open .hint{opacity:0}
+.phone.menu-open .composer{opacity:.35}
 .toast{
   position:absolute;left:50%;bottom:74px;transform:translate(-50%,10px);z-index:9;
   background:rgba(242,236,224,.94);color:#17150f;font-size:11px;padding:7px 12px;border-radius:999px;
@@ -234,6 +259,12 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
         <ul class="list" id="list" data-mode="dust"></ul>
         <div class="hint" id="hint"></div>
         <div class="composer"><span>回复…</span><i>↑</i></div>
+        <div class="menu-scrim" id="menuScrim"></div>
+        <div class="menu" id="menu" role="menu" aria-hidden="true">
+          <p class="menu-title">删除这条消息？</p>
+          <button class="mdel" id="menuDel" type="button" role="menuitem">删除</button>
+          <button class="mcancel" id="menuCancel" type="button" role="menuitem">取消</button>
+        </div>
         <div class="toast" id="toast"></div>
         <div class="undo" id="undo">
           <div class="undo-main"><span id="undoText"></span><button id="undoBtn">撤销</button></div>
@@ -242,7 +273,7 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
         <div class="sel" id="sel"></div>
         <canvas id="fx"></canvas>
       </div>
-      <p class="stage-note">按住、拖动、点选都可以；随时用右侧“重播当前手法”重来。</p>
+      <p class="stage-note">长按气泡、拖动、点选都可以；随时用右侧“重播当前手法”重来。</p>
     </section>
 
     <aside class="side">
@@ -268,16 +299,16 @@ const MESSAGES = [
 
 const MODES = {
   dust:{
-    no:'01', title:'灰飞消散', hint:'点右侧「删除」，整条消息按 5px 取样散成沙。',
+    no:'01', title:'灰飞消散', hint:'长按气泡约 0.5 秒，弹出「删除 / 取消」；点删除才散成沙。',
     spec:[
-      '气泡按 5px 取样成沙粒，扁椭圆，沿用气泡色。',
+      '长按气泡约 0.5 秒，弹出「删除 / 取消」两个选项。',
+      '点删除才开始：气泡按 5px 取样成沙粒，扁椭圆，沿用气泡色。',
       '从左往右依次脱离，前后错开约 0.4 秒。',
-      '每粒飞 0.6–0.9 秒，往右上飘，过半后淡出。',
-      '缓动 1-(1-p)^2.1，固定随机种子。',
-      '下面的消息先不动，空位留着。',
-      '动画只交代去向，确认要另做。'
+      '每粒飞 0.6–0.9 秒，往右上飘，过半后淡出；缓动 1-(1-p)^2.1。',
+      '下面的消息先不动，原位留空，不挤动版面。',
+      '散完给 5 秒撤销条；点取消则什么都不发生。'
     ],
-    params:['取样 5px','错开 0.4s','飞行 0.6–0.9s','缓动 2.1','确认另做']
+    params:['长按 0.5s','删除 / 取消','取样 5px','错开 0.4s','飞行 0.6–0.9s','撤销 5s']
   },
   element:{
     no:'02', title:'元素消散', hint:'点任意一条消息，蓝色选中框亮起后开始消散。',
@@ -326,6 +357,10 @@ const undoText=document.getElementById('undoText');
 const undoBtn=document.getElementById('undoBtn');
 const restoreAll=document.getElementById('restoreAll');
 const toast=document.getElementById('toast');
+const menu=document.getElementById('menu');
+const menuScrim=document.getElementById('menuScrim');
+const menuDel=document.getElementById('menuDel');
+const menuCancel=document.getElementById('menuCancel');
 const sel=document.getElementById('sel');
 const canvas=document.getElementById('fx');
 const ctx=canvas.getContext('2d');
@@ -339,6 +374,8 @@ let raf=null;
 let toastTimer=null;
 let swipeHinted=false;
 let epoch=0;
+let menuRow=null,menuMsg=null;
+let pressTimer=null,pressOrigin=null,pressMoved=false,suppressNextClick=false;
 
 function rowHTML(m){
   return '<li class="row" data-id="'+m.id+'">'
@@ -351,6 +388,7 @@ function rowHTML(m){
 }
 
 function renderList(){
+  hideDustMenu();
   list.dataset.mode=mode;
   list.innerHTML=MESSAGES.map(rowHTML).join('');
   hiddenCount=0; restoreAll.classList.remove('show');
@@ -359,34 +397,98 @@ function renderList(){
 }
 
 function updateCount(){
-  const n=list.querySelectorAll('.row').length;
+  const n=list.querySelectorAll('.row:not(.spent)').length;
   document.getElementById('msgCount').textContent=n+' 条';
 }
 
 function bindRows(){
-  list.querySelectorAll('.row').forEach(function(row){
-    const m=MESSAGES.find(function(x){return String(x.id)===row.dataset.id;});
-    const trash=row.querySelector('.trash');
-    const front=row.querySelector('.front');
-    if(mode==='dust'||mode==='collapse'){
-      trash.addEventListener('click',function(e){ e.stopPropagation();
-        if(mode==='dust') startDust(row,m); else startCollapse(row,m);
-      });
+  list.querySelectorAll('.row').forEach(bindRow);
+}
+function bindRow(row){
+  const m=MESSAGES.find(function(x){return String(x.id)===row.dataset.id;});
+  if(!m) return;
+  const trash=row.querySelector('.trash');
+  const front=row.querySelector('.front');
+  if(mode==='dust'){
+    if(trash) trash.addEventListener('click',function(e){ e.stopPropagation(); });
+    bindDustPress(row,m);
+  }
+  if(mode==='collapse'){
+    if(trash) trash.addEventListener('click',function(e){ e.stopPropagation(); startCollapse(row,m); });
+  }
+  if(mode==='element'){
+    row.addEventListener('click',function(e){ if(e.target.closest('.trash')) return; startElement(row,m); });
+  }
+  if(mode==='swipe'){
+    row.querySelector('.act.del').addEventListener('click',function(){ fullSwipe(row,m,front); });
+    row.querySelector('.act.more').addEventListener('click',function(){ showToast('更多操作（演示）'); });
+    bindSwipe(row,front,m);
+  }
+}
+
+function bindDustPress(row,m){
+  const front=row.querySelector('.front');
+  if(!front) return;
+  front.addEventListener('pointerdown',function(e){
+    if(e.button && e.button!==0) return;
+    pressOrigin={x:e.clientX,y:e.clientY}; pressMoved=false;
+    clearTimeout(pressTimer);
+    pressTimer=setTimeout(function(){
+      pressTimer=null;
+      if(pressMoved) return;
+      suppressNextClick=true;
+      showDustMenu(row,m);
+    },480);
+  });
+  front.addEventListener('pointermove',function(e){
+    if(!pressOrigin) return;
+    if(Math.abs(e.clientX-pressOrigin.x)>8 || Math.abs(e.clientY-pressOrigin.y)>8){
+      pressMoved=true; clearTimeout(pressTimer); pressTimer=null;
     }
-    if(mode==='element'){
-      row.addEventListener('click',function(e){ if(e.target.closest('.trash')) return; startElement(row,m); });
-    }
-    if(mode==='swipe'){
-      row.querySelector('.act.del').addEventListener('click',function(){ fullSwipe(row,m,front); });
-      row.querySelector('.act.more').addEventListener('click',function(){ showToast('更多操作（演示）'); });
-      bindSwipe(row,front,m);
-    }
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+    front.addEventListener(ev,function(){ clearTimeout(pressTimer); pressTimer=null; });
+  });
+  front.addEventListener('click',function(e){
+    if(suppressNextClick){ suppressNextClick=false; return; }
+    if(e.target.closest('.trash')) return;
+    showToast('长按气泡 0.5 秒，弹出「删除 / 取消」');
+  });
+  front.addEventListener('contextmenu',function(e){
+    e.preventDefault(); suppressNextClick=true; showDustMenu(row,m);
   });
 }
 
+function showDustMenu(row,m){
+  if(menuRow===row && menu.classList.contains('show')) return;
+  hideDustMenu();
+  menuRow=row; menuMsg=m;
+  const pr=phone.getBoundingClientRect();
+  menu.style.width=Math.min(360,phone.clientWidth-28)+'px';
+  menu.style.left=(pr.left+pr.width/2)+'px';
+  row.classList.add('pressing');
+  menu.classList.add('show'); menuScrim.classList.add('show');
+  menu.setAttribute('aria-hidden','false');
+  phone.classList.add('menu-open');
+}
+function hideDustMenu(){
+  if(menuRow) menuRow.classList.remove('pressing');
+  menuRow=null; menuMsg=null;
+  menu.classList.remove('show'); menuScrim.classList.remove('show');
+  menu.setAttribute('aria-hidden','true');
+  phone.classList.remove('menu-open');
+}
+menuDel.addEventListener('click',function(){
+  const row=menuRow,m=menuMsg;
+  hideDustMenu();
+  if(row&&m) startDust(row,m);
+});
+menuCancel.addEventListener('click',hideDustMenu);
+menuScrim.addEventListener('click',hideDustMenu);
+
 /* ---------- 通用 ---------- */
 function resetAll(){
-  epoch++; clearFx(); hideUndo(true); sel.classList.remove('show');
+  epoch++; clearFx(); hideUndo(true); hideDustMenu(); sel.classList.remove('show');
   renderList(); showMode(mode);
 }
 function showMode(m){
@@ -510,17 +612,24 @@ function startDust(row,m){
   const my=epoch;
   setTimeout(function(){
     if(my!==epoch) return;
-    row.innerHTML='<div class="confirm"><span>已消散 · 确认删除？</span><button class="ok" type="button">确认</button><button class="no" type="button">取消</button></div>';
+    row.innerHTML='';
+    row.classList.add('spent');
     row.style.height=rect.h+'px';
-    row.querySelector('.ok').addEventListener('click',function(){
-      row.innerHTML=''; collapseRow(row,function(){ });
-      showUndo('已删除「'+m.name+'：'+m.text.slice(0,8)+'…」',{
-        onUndo:function(){ renderList(); },
-        onCommit:function(){ updateCount(); }
-      });
+    updateCount();
+    showUndo('已删除「'+m.name+'：'+m.text.slice(0,8)+'…」',{
+      onUndo:function(){ restoreDustRow(row,m); },
+      onCommit:function(){ updateCount(); }
     });
-    row.querySelector('.no').addEventListener('click',function(){ resetAll(); });
   },1500);
+}
+function restoreDustRow(row,m){
+  const holder=document.createElement('ul');
+  holder.innerHTML=rowHTML(m);
+  const fresh=holder.firstElementChild;
+  if(!fresh) return;
+  row.replaceWith(fresh);
+  bindRow(fresh);
+  updateCount();
 }
 
 /* ---------- 02 元素消散 ---------- */
@@ -709,6 +818,7 @@ function hideUndo(instant,done){
 
 /* ---------- 标签与事件 ---------- */
 document.addEventListener('pointerdown',function(e){
+  if(menu.classList.contains('show') && !e.target.closest('#menu') && !e.target.closest('#phone')) hideDustMenu();
   if(mode!=='swipe') return;
   const row=e.target.closest('.row');
   if(row && row.classList.contains('open')) return;
@@ -732,6 +842,7 @@ document.getElementById('replay').addEventListener('click',function(){
 document.getElementById('resetAll').addEventListener('click',resetAll);
 restoreAll.addEventListener('click',function(){ epoch++; clearFx(); renderList(); });
 window.addEventListener('resize',function(){ fitCanvas(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') hideDustMenu(); });
 
 renderList(); showMode(mode); fitCanvas();
 </script>
