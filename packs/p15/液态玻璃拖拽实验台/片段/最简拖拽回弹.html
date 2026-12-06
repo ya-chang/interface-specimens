@@ -15,7 +15,7 @@
 <div class="blob" style="left:55%;top:50%;width:260px;height:260px;background:#E8743B"></div>
 <div class="card" id="c"></div>
 <script>
-// 画心人（simot0etf）· 液态玻璃拖拽实验台：DOM 版，没有 WebGL，复制就能用
+// 标本室· 液态玻璃拖拽实验台：DOM 版，没有 WebGL，复制就能用
 const el = document.getElementById('c');
 const rubber = (x, d, c = 0.55) => Math.sign(x) * (1 - 1 / ((Math.abs(x) * c) / d + 1)) * d;
 const follow = (raw, b, d) => { const e = Math.abs(raw) - b; return e <= 0 ? raw : Math.sign(raw) * (b + rubber(e, d)); };

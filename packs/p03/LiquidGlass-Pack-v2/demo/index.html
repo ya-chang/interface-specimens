@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>液态玻璃 v2 · 真折射 + 四个控件 — 画心人</title>
+<title>液态玻璃 v2 · 真折射 + 四个控件 — 标本室</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #f4efea; color: #1e1b19; }
@@ -29,7 +29,7 @@
     <div class="ov" id="cardText"></div>
     <div id="tabs"></div>
     <div class="ov" id="rowToggle" style="color:#1d2433;text-shadow:none">液态玻璃效果</div>
-    <div class="ov" id="rowSlider" style="color:#1d2433;text-shadow:none">音量 · 画心人播客</div>
+    <div class="ov" id="rowSlider" style="color:#1d2433;text-shadow:none">音量 · 标本室播客</div>
     <div class="err" id="err">当前浏览器不支持 WebGL</div>
   </div>
   <div class="panel">
@@ -51,20 +51,20 @@
       · 同屏玻璃 ≤ 5 块；像素参数 × min(devicePixelRatio, 2)
     </div>
     <div class="contact">
-      <b>作者：画心人（simot0etf）</b><br>
+      <b>作者：标本室</b><br>
       本包配套视频《液态玻璃第二期：真折射 + 四个控件》。<br>
       用法问题、定制需求，欢迎联系。
     </div>
   </div>
 </div>
 <script id="vs" type="x-shader/x-vertex">
-// 液态玻璃 · 顶点着色器（全屏四边形）— 画心人 · MIT
+// 液态玻璃 · 顶点着色器（全屏四边形）— 标本室 · MIT
 attribute vec2 a;
 varying vec2 vUv;
 void main() { vUv = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }
 </script>
 <script id="fs" type="x-shader/x-fragment">
-// 液态玻璃 · 片元着色器 — 画心人 · LiquidGlass-Pack v2.0 · MIT
+// 液态玻璃 · 片元着色器 — 标本室 · LiquidGlass-Pack v2.0 · MIT
 // 圆角矩形 SDF（可平滑融合）→ 边缘折射 → RGB 分通道色散 → 5 点约 1px 模糊 → 细白边 + 边缘光。无阴影。
 // 坐标：像素，原点左上。uR[i] = (中心x, 中心y, 半宽, 半高)；uS[i] = (圆角, 磨砂0~1, 放大倍数, 折射倍数)
 // uT[i] = (图层 0/1, 着色 0~1, -, -)；uP = (strength 折射, chroma 色散, blur 模糊px, band 折射带宽px)
@@ -105,7 +105,7 @@ void main(){
 }
 </script>
 <script>
-/* LiquidGlass-Pack v2.0 demo — 画心人 · MIT. 一个 WebGL 画布 + 5 块玻璃：卡片、标签栏、指示器、开关珠、滑块珠。 */
+/* LiquidGlass-Pack v2.0 demo — 标本室 · MIT. 一个 WebGL 画布 + 5 块玻璃：卡片、标签栏、指示器、开关珠、滑块珠。 */
 const stage = document.getElementById('stage'), cv = document.getElementById('glass');
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 const gl = cv.getContext('webgl', {premultipliedAlpha: false});
@@ -231,7 +231,7 @@ function frame(now) {
   gl.uniform2f(U.uM, 0, 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // DOM labels follow the glass
-  const ct = document.getElementById('cardText'); ct.style.left = card.x - card.w / 2 + 30 + 'px'; ct.style.top = card.y - 20 + 'px'; ct.innerHTML = '<div style="font-size:14px;opacity:.85">YeMotion · 第二期</div><div style="font-size:40px">画心人</div>';
+  const ct = document.getElementById('cardText'); ct.style.left = card.x - card.w / 2 + 30 + 'px'; ct.style.top = card.y - 20 + 'px'; ct.innerHTML = '<div style="font-size:14px;opacity:.85">第二期</div><div style="font-size:40px">标本室</div>';
   TABS.forEach((_, i) => { const d = document.getElementById('tab' + i); d.style.left = (b.x - b.w / 2 + 8 + tw * (i + 0.5)) + 'px'; d.style.top = b.y + 'px'; d.style.transform = 'translate(-50%,-50%)'; d.style.color = Math.abs(tab.pos.x - i) < 0.5 ? '#2f6fe0' : '#24324a'; d.style.textShadow = 'none'; });
   const rt = document.getElementById('rowToggle'); rt.style.left = L.panel.x - L.panel.w / 2 + 30 + 'px'; rt.style.top = L.track.y - 12 + 'px';
   const rs = document.getElementById('rowSlider'); rs.style.left = L.slider.x + 'px'; rs.style.top = L.slider.y - 46 + 'px';

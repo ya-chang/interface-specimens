@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>液态玻璃歌词播放器 · YeMotion</title>
+<title>液态玻璃歌词播放器 · </title>
 <style>
 :root{--acc:#f4f1ea;--pulse:0;--lvl:0;--blur:8px;--font:'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -108,7 +108,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <label>玻璃模糊 <span id="vB"></span></label><input id="sB" type="range" min="0" max="40" value="8">
   <label>跟着音乐呼吸 <span id="vP"></span></label><input id="sP" type="range" min="0" max="100" value="70">
   <p>边缘折射（带红蓝色散）用到 backdrop-filter: url()，目前只有 Chrome / Edge 支持；其他浏览器会自动退回普通玻璃。</p>
-  <div class="about">液态玻璃歌词播放器 · YeMotion<br>作者：画心人（simot0etf）<br>MIT 许可，可自由修改、商用，保留作者信息即可。</div>
+  <div class="about">液态玻璃歌词播放器 · <br>作者：标本室<br>MIT 许可，可自由修改、商用，保留作者信息即可。</div>
 </aside>
 <div id="drop"><div>松手，把歌放进来</div></div>
 <input id="file" type="file" multiple accept="audio/*,.lrc,.txt,image/*">
@@ -121,11 +121,11 @@ const S={list:[],i:-1,lines:[],cur:-1,refr:90,breath:.7};
 
 /* ---------------- 示例歌单：浏览器里现场合成的伴奏 + 原创歌词 + 画出来的封面 ---------------- */
 const DEMO=[
- {title:'晚风收信',artist:'YeMotion Demo',bpm:96,prog:[[57,60,64],[52,55,59],[53,57,60],[55,59,62]],kind:'dusk',
+ {title:'晚风收信',artist:' Demo',bpm:96,prog:[[57,60,64],[52,55,59],[53,57,60],[55,59,62]],kind:'dusk',
   lrc:['晚风把信送到窗前','你写的字有点歪','我把它折成一艘小船','放进路灯的海','城市慢慢关了灯','只剩我们这一排','说好的话还没说完','月亮先替我说出来','如果明天还会刮风','我就站在这里等','把今天唱成一首歌','寄给你的耳朵']},
- {title:'透明的你',artist:'YeMotion Demo',bpm:84,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],kind:'city',
+ {title:'透明的你',artist:' Demo',bpm:84,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],kind:'city',
   lrc:['你像一块玻璃','光从你身上经过','我看见了后面的天空','也看见了我','你说别靠得太近','会看到裂痕','可我就喜欢','那一道弯弯的光','雨落在你的肩上','变成小小的星','我把它们捡起来','装进这首歌']},
- {title:'把夏天调成静音',artist:'YeMotion Demo',bpm:112,prog:[[62,65,69],[58,62,65],[60,64,67],[57,60,64]],kind:'summer',
+ {title:'把夏天调成静音',artist:' Demo',bpm:112,prog:[[62,65,69],[58,62,65],[60,64,67],[57,60,64]],kind:'summer',
   lrc:['蝉声太吵了','我把夏天调成静音','冰块在杯子里转圈','像没说出口的心','风扇摇着头','好像也在说不行','那就把这首歌开大一点','盖过我的心跳声','汽水冒着泡','一个一个在逃跑','我也想跑向你','在太阳落下以前']},
 ];
 // 封面画成“照片感”的天空 / 云 / 光斑：模糊后背景里有真实的亮部，玻璃才折射得出东西

@@ -1,4 +1,4 @@
-/* IOSMorph — App 打开 / 关闭的弹簧形变引擎（画心人 · YeMotion）
+/* IOSMorph — App 打开 / 关闭的弹簧形变引擎（标本室 · ）
    不依赖任何库，也不碰 DOM：只算数。渲染交给你自己的页面（见 index.html）。
    核心：
    1) Spring：用「时长 duration + 弹性 bounce」两个数描述一个弹簧（和 SwiftUI .spring(duration:bounce:) 同一种换算）。

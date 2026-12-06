@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GlassApp Motion Pack · 玻璃 App 全流程动效 — 画心人</title>
+<title>GlassApp Motion Pack · 玻璃 App 全流程动效 — 标本室</title>
 <style>
-/* GlassApp Motion Pack v1.0 — 画心人 · MIT. 原生 HTML + CSS + JS，不依赖任何库，双击即可打开。 */
+/* GlassApp Motion Pack v1.0 — 标本室 · MIT. 原生 HTML + CSS + JS，不依赖任何库，双击即可打开。 */
 :root{--c0:#2A1F6B;--c1:#5B6CFF;--c2:#FF5E8A;--c3:#18E0D0;--c4:#FFB86B;
   --ink:#fff;--ink2:rgba(255,255,255,.72);--ink3:rgba(255,255,255,.45);--sw:320px;--sh:660px;--heart:#FF4D7A}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -117,7 +117,7 @@ header h1{margin:0;font-size:34px}header p{color:var(--ink2);margin:8px 0 0;line
 
 <header>
   <h1>GlassApp Motion Pack · 玻璃 App 全流程动效</h1>
-  <p>配套视频《App 全流程动效》（画心人 · AVF-YM-002）。一个音乐 App 从启动、登录、首页、转场到收藏，5 个地方各做对一个动效。<br>每台手机都可以直接点、直接滑。双击就能用浏览器打开，不联网，也不依赖任何库。</p>
+  <p>配套视频《App 全流程动效》（标本室 · AVF-YM-002）。一个音乐 App 从启动、登录、首页、转场到收藏，5 个地方各做对一个动效。<br>每台手机都可以直接点、直接滑。双击就能用浏览器打开，不联网，也不依赖任何库。</p>
   <div class="pals">背景配色：</div>
 </header>
 
@@ -160,7 +160,7 @@ header h1{margin:0;font-size:34px}header p{color:var(--ink2);margin:8px 0 0;line
 
 <div class="contact glass" style="border-radius:28px">
   <h2><b>06</b>作者</h2>
-  <strong>画心人（simot0etf）</strong> · 这套动效的视频、代码和提示词都出自我手。<br>
+  <strong>标本室</strong> · 这套动效的视频、代码和提示词都出自我手。<br>
   拿去用在自己的 App、小程序、作品集都可以（MIT 许可）。用法上有问题、想要定制，欢迎联系我。
 </div>
 
@@ -204,9 +204,9 @@ const blobs = () => el('div', 'blobs', '--spd:16s', '<i></i><i></i><i></i><i></i
 const cardRect = (i) => ({ x: 18 + (i % 2) * 148, y: 136 + Math.floor(i / 2) * 174, w: 136, h: 164 });
 const albumCard = (i) => { const c = cardRect(i), d = el('div', 'al glass', `left:${c.x}px;top:${c.y}px`);
   d.innerHTML = `<div class="cover" style="background-image:${coverBg(i)}"></div><b>${ALBUMS[i].t}</b><span>${ALBUMS[i].a}</span>`; return d; };
-const homeHeader = (lay) => { lay.append(el('div', 't hello', '', '晚上好，画心人'), el('div', 't sub', '', '为你推荐')); };
+const homeHeader = (lay) => { lay.append(el('div', 't hello', '', '晚上好，标本室'), el('div', 't sub', '', '为你推荐')); };
 
-/* ===== 背景配色（5 套，和 YeMotion 卡片一致） ===== */
+/* ===== 背景配色（5 套，和  卡片一致） ===== */
 const PALS = { aurora: ['#2A1F6B', '#5B6CFF', '#FF5E8A', '#18E0D0', '#FFB86B'], ocean: ['#21205E', '#3A7BFF', '#8F5BFF', '#18E0D0', '#5B6CFF'],
   sunset: ['#4A1E4E', '#FF5E8A', '#FFB86B', '#6A4CFF', '#FF8A3D'], mint: ['#123A4A', '#18E0D0', '#3FD8FF', '#A6F06B', '#3D5BFF'], gold: ['#2A1F6B', '#FFC46B', '#6A4CFF', '#3FD8FF', '#FF8A3D'] };
 const NAMES = { aurora: '极光', ocean: '深海', sunset: '日落', mint: '薄荷', gold: '鎏金' };

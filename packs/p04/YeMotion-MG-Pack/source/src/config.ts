@@ -1,6 +1,6 @@
 /** 改这一个文件就能做出你自己的版本 */
 export const CONFIG = {
-  name: 'YeMotion',            // 卡片、键盘、收尾卡上的名字
+  name: '标本室',            // 卡片、键盘、收尾卡上的名字
   author: '画心人',             // 署名
   avatar: 'avatar.svg',        // 头像：放进 public/ 后改文件名，如 'me.png'（建议 512×512）
   accent: '#3D5AFE',           // 唯一的强调色

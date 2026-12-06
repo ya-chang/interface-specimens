@@ -1,4 +1,4 @@
-// 液态玻璃胶囊 · 核心（WebGL）。作者：画心人（simot0etf）· MIT
+// 液态玻璃胶囊 · 核心（WebGL）。作者：标本室· MIT
 // 思路：形状（SDF）→ 高度图（平顶 + 圆弧倒角）→ 法线 → 折射定律算位移（RGB 三个折射率 = 色散）
 //      → 法线算高光 / 菲涅尔 → 桌面上画影子和焦散。一个片元着色器全部算完。
 (function (root) {
@@ -145,7 +145,7 @@ void main(){
       c.fillStyle = o.ink || '#22252B'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = '800 ' + ts + 'px ' + font;
       if (title) c.fillText(title, vw / 2, vh * (o.titleY || .3));
-      const lines = o.lines || ['液态玻璃 · 高度图 · 法线 · 折射 · 高光 · 色散', '先有高度，才有法线；有了法线，全都是算出来的', '画心人 · 液态玻璃胶囊 · Liquid Glass Pill'];
+      const lines = o.lines || ['液态玻璃 · 高度图 · 法线 · 折射 · 高光 · 色散', '先有高度，才有法线；有了法线，全都是算出来的', '标本室 · 液态玻璃胶囊 · Liquid Glass Pill'];
       const ls = o.lineSize || Math.round(vh * .052);
       c.font = '600 ' + ls + 'px ' + font; c.fillStyle = o.ink2 || '#4A4F58';
       lines.forEach((t, i) => c.fillText(t, vw / 2, vh * (o.linesY || .58) + i * ls * 1.75));

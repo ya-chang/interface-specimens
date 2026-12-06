@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>液态玻璃图标生成器 · 画心人</title>
+<title>液态玻璃图标生成器 · 标本室</title>
 <style>
   :root { --ink:#1F2227; --gray:#6E737B; --acc:#D8922A; --bg:#ECEFF3; }
   * { box-sizing: border-box; }
@@ -87,7 +87,7 @@
 &lt;/script&gt;</pre>
   <p class="tip">想放在真实网页内容上：把那块内容画进一个 canvas（或用截图）当背景传给 <code>setBg</code>。</p>
   <h2 id="demo">作者</h2>
-  <p>画心人（simot0etf）· 代码 MIT，可商用，保留这行署名即可。</p>
+  <p>标本室· 代码 MIT，可商用，保留这行署名即可。</p>
 </section>
 
 <script src="pill-gl.js"></script>
@@ -119,7 +119,7 @@
   let gl, vw = 0, vh = 0, dpr = Math.min(2, devicePixelRatio || 1), bgMode = q.get('bg') || 'plain', bgCv = null, vis = '';
   try { gl = new GlassPill.PillGL(cv, {}); } catch (e) { stage.innerHTML = '<p style="padding:30px">这个浏览器不支持 WebGL。</p>'; return; }
   function rebuildBg() {
-    bgCv = GlassPill.makeBg(vw, vh, dpr, {mode: bgMode, title: 'Liquid Glass', titleSize: Math.round(vh * .2), lines: ['液态玻璃 · 高度图 · 法线 · 折射 · 高光 · 色散', '拖着胶囊从文字上划过，字会被放大、被弯过去', '画心人 · Liquid Glass Pill']});
+    bgCv = GlassPill.makeBg(vw, vh, dpr, {mode: bgMode, title: 'Liquid Glass', titleSize: Math.round(vh * .2), lines: ['液态玻璃 · 高度图 · 法线 · 折射 · 高光 · 色散', '拖着胶囊从文字上划过，字会被放大、被弯过去', '标本室 · Liquid Glass Pill']});
     gl.setBg(bgCv);
   }
   let pos = null;

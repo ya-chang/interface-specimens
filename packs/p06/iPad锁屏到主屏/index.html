@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>iPad 锁屏到主屏 · 一个进度值驱动所有层 — 画心人</title>
+<title>iPad 锁屏到主屏 · 一个进度值驱动所有层 — 标本室</title>
 <style>
   :root { --acc: #F2B544; --ink: #F4F1EA; --dim: rgba(244,241,234,.6); }
   * { box-sizing: border-box; }
@@ -55,7 +55,7 @@
       <svg class="trail" id="trail" width="1180" height="820"></svg>
       <div class="layer" id="lock">
         <div class="layer" id="clockWrap"><div class="date">12月4日 星期五</div><div class="clock">07:05</div></div>
-        <div class="note"><div style="width:44px;height:44px;border-radius:11px;background:#5E5CE6"></div><div style="flex:1"><div style="font-weight:700;font-size:19px">画心人</div><div style="font-size:17px;opacity:.85">新视频：从锁屏到主屏的动画</div></div><div style="font-size:15px;opacity:.7">现在</div></div>
+        <div class="note"><div style="width:44px;height:44px;border-radius:11px;background:#5E5CE6"></div><div style="flex:1"><div style="font-weight:700;font-size:19px">标本室</div><div style="font-size:17px;opacity:.85">新视频：从锁屏到主屏的动画</div></div><div style="font-size:15px;opacity:.7">现在</div></div>
         <div class="hint" id="hint">向上轻扫以解锁</div>
       </div>
       <div class="layer" id="ccl" style="pointer-events:none"></div>
@@ -83,7 +83,7 @@
     <p>5. <b>控制中心</b>：下拉距离 = 进度 <code>q</code>；背景按 q 加模糊、压暗；控件按行号错开，用带回弹的曲线放大出来。面板是毛玻璃：模糊 + 稍微提亮 + 一圈细高光。</p>
     <p>引擎在 <code>unlock.js</code>，不依赖任何库、不碰 DOM，只算数；这个页面负责把数画出来。</p>
     <h2>作者</h2>
-    <p>画心人（simot0etf）· YeMotion。示意复刻，非苹果官方代码，参数是按画面调出来的。</p>
+    <p>标本室· 。示意复刻，非苹果官方代码，参数是按画面调出来的。</p>
   </div>
 </div>
 
@@ -106,7 +106,7 @@
     '<path d="M360 -20 C 700 220, 760 560, 640 860 L 560 860 C 680 560, 600 240, 300 -20 Z" fill="url(#w1)" opacity=".45"/>' +
     '<path d="M700 -20 C 980 260, 1040 580, 960 860 L 900 860 C 980 580, 900 280, 640 -20 Z" fill="#DADDE3" opacity=".28"/>' +
     '<path d="M980 -20 C 1180 200, 1220 520, 1200 860 L 1180 860 L 1180 -20 Z" fill="#0E0F12" opacity=".45"/></svg>';
-  var NAMES = ['时钟','天气','股市','查找','通讯录','电话','翻译','快捷指令','语音备忘录','提醒事项','放大器','钱包','播客','照片','日历','图书','计算器','健康','无边记','备忘录','提示','家庭','设置','商店','课堂','地图','剪辑','相机','文件','画心人'];
+  var NAMES = ['时钟','天气','股市','查找','通讯录','电话','翻译','快捷指令','语音备忘录','提醒事项','放大器','钱包','播客','照片','日历','图书','计算器','健康','无边记','备忘录','提示','家庭','设置','商店','课堂','地图','剪辑','相机','文件','标本室'];
   var COL = ['#F2F2F4','#4A90D9','#1C1C1E','#34C759','#8E8E93','#34C759','#2C2C2E','#5E5CE6','#1C1C1E','#F2F2F4','#1C1C1E','#1C1C1E','#8E5CD9','#F2F2F4','#F2F2F4','#FF9500','#3A3A3C','#F2F2F4','#0A84FF','#FFD60A','#FFCC00','#FF9F0A','#8E8E93','#0A84FF','#30B0C7','#64D2FF','#5E5CE6','#636366','#0A84FF','#1C1C1E'];
   function glyph(i, c) {
     var light = ['#F2F2F4', '#FFD60A', '#FFCC00'].indexOf(c) >= 0, fg = light ? 'rgba(28,28,30,.78)' : 'rgba(255,255,255,.92)', g = i % 4;

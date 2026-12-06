@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>方向 × 手速：一划三种结局（灵动岛手势）· 画心人</title>
+<title>方向 × 手速：一划三种结局（灵动岛手势）· 标本室</title>
 <style>
   :root { --acc: #F2B544; --ink: #F4F1EA; --dim: rgba(244,241,234,.6); }
   * { box-sizing: border-box; }
@@ -73,7 +73,7 @@
           <div class="page" id="page">
             <div style="position:absolute;left:22px;top:60px;font-size:15px;color:#8E8E93">‹ 资料库</div>
             <div class="h">晚风歌单</div>
-            <div class="cover"><div style="position:absolute;left:170px;top:-40px;width:260px;height:260px;border-radius:50%;background:#8FA9A0"></div><div style="position:absolute;left:-30px;top:120px;width:200px;height:200px;border-radius:50%;background:#D7C9A8"></div><div style="position:absolute;left:20px;top:170px;font-size:22px;color:#fff;font-weight:700">晚风 · 画心人</div></div>
+            <div class="cover"><div style="position:absolute;left:170px;top:-40px;width:260px;height:260px;border-radius:50%;background:#8FA9A0"></div><div style="position:absolute;left:-30px;top:120px;width:200px;height:200px;border-radius:50%;background:#D7C9A8"></div><div style="position:absolute;left:20px;top:170px;font-size:22px;color:#fff;font-weight:700">晚风 · 标本室</div></div>
             <div id="rows"></div>
             <div class="bar"><div style="width:46px;height:46px;border-radius:10px;background:#2C2C2E"></div><div style="flex:1">晚风</div><div style="display:flex;gap:5px"><i style="width:5px;height:20px;background:#1C1C1E;border-radius:2px"></i><i style="width:5px;height:20px;background:#1C1C1E;border-radius:2px"></i></div></div>
           </div>
@@ -106,7 +106,7 @@
 <footer>
   <b>关于</b><br>
   引擎是 gesture.js，不依赖任何库，只算数；这一页只是它的一种画法。原理讲解见视频「方向 × 手速：一划三种结局」。<br>
-  作者：画心人（simot0etf）· YeMotion · 可自由用于学习和自己的项目，转载请注明出处。
+  作者：标本室· 可自由用于学习和自己的项目，转载请注明出处。
 </footer>
 <script src="gesture.js"></script>
 <script>
@@ -172,7 +172,7 @@
     page.style.transform = 'scale(' + v.w / W + ',' + v.h / H + ')'; page.style.opacity = v.contentAlpha;
     var sq = Math.min(v.w, v.h); wicon.style.cssText = 'left:' + (v.w - sq) / 2 + 'px;top:' + (v.h - sq) / 2 + 'px;width:' + sq + 'px;height:' + sq + 'px;opacity:' + v.iconAlpha;
     isl.style.cssText = 'left:' + I.x + 'px;width:' + I.w + 'px;height:' + I.h + 'px;border-radius:' + I.r + 'px';
-    if (I.card > 0.05) isl.innerHTML = '<div class="card" style="opacity:' + I.card + '"><div class="art" style="left:22px;top:22px;width:64px;height:64px;border-radius:14px"></div><div style="position:absolute;left:100px;top:28px;font-size:18px;font-weight:700">晚风</div><div style="position:absolute;left:100px;top:56px;font-size:14px;opacity:.6">画心人</div><div class="wave" style="left:' + (I.w - 60) + 'px;top:34px">' + wave(t, 13) + '</div><div style="position:absolute;left:22px;top:104px;width:' + (I.w - 44) + 'px;height:5px;border-radius:3px;background:rgba(255,255,255,.22)"><div style="width:38%;height:5px;border-radius:3px;background:#fff"></div></div><div style="position:absolute;left:0;top:126px;width:' + I.w + 'px;display:flex;justify-content:center;gap:56px;font-size:26px"><span>⏮</span><span>⏸</span><span>⏭</span></div></div>';
+    if (I.card > 0.05) isl.innerHTML = '<div class="card" style="opacity:' + I.card + '"><div class="art" style="left:22px;top:22px;width:64px;height:64px;border-radius:14px"></div><div style="position:absolute;left:100px;top:28px;font-size:18px;font-weight:700">晚风</div><div style="position:absolute;left:100px;top:56px;font-size:14px;opacity:.6">标本室</div><div class="wave" style="left:' + (I.w - 60) + 'px;top:34px">' + wave(t, 13) + '</div><div style="position:absolute;left:22px;top:104px;width:' + (I.w - 44) + 'px;height:5px;border-radius:3px;background:rgba(255,255,255,.22)"><div style="width:38%;height:5px;border-radius:3px;background:#fff"></div></div><div style="position:absolute;left:0;top:126px;width:' + I.w + 'px;display:flex;justify-content:center;gap:56px;font-size:26px"><span>⏮</span><span>⏸</span><span>⏭</span></div></div>';
     else if (I.mode === 'live') isl.innerHTML = '<div class="art" style="left:9px;top:' + (I.h - 22) / 2 + 'px;width:22px;height:22px"></div><div class="wave" style="left:' + (I.w - 44) + 'px;top:' + (I.h - 20) / 2 + 'px">' + wave(t, 12) + '</div>';
     else isl.innerHTML = '';
     // 判定区域

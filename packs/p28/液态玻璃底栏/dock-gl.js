@@ -1,4 +1,4 @@
-// 液态玻璃底栏 · 核心（WebGL 渲染 + 手势物理）。作者：画心人（simot0etf）· MIT
+// 液态玻璃底栏 · 核心（WebGL 渲染 + 手势物理）。作者：标本室· MIT
 // 画面 = 背景信息流 + 悬浮底栏 + 选中胶囊 + 图标 + 玻璃透镜，一个片元着色器全部算完。
 (function (root) {
   'use strict';
@@ -152,7 +152,7 @@ void main(){
       c.fillStyle = PAL[k % PAL.length][0]; c.beginPath(); c.arc(42, y + 30, 15, 0, 7); c.fill();
       c.fillStyle = '#fff'; c.font = `700 13px ${font}`; c.fillText(name[0], 35.5, y + 35);
       c.fillStyle = T1; c.font = `700 14px ${font}`; c.fillText(name, 66, y + 26);
-      c.fillStyle = T2; c.font = `400 11px ${font}`; c.fillText(`${(k % 5) + 1} 小时前 · 来自 画心人社区`, 66, y + 43);
+      c.fillStyle = T2; c.font = `400 11px ${font}`; c.fillText(`${(k % 5) + 1} 小时前 · 来自 标本室社区`, 66, y + 43);
       c.fillStyle = T1; c.font = `700 16px ${font}`; c.fillText(title, 26, y + 72);
       c.fillStyle = T2; c.font = `400 13px ${font}`;
       const line1 = body.slice(0, 24), line2 = body.slice(24);
