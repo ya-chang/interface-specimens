@@ -484,7 +484,7 @@ menuDel.addEventListener('click',function(){
   if(row&&m) startDust(row,m);
 });
 menuCancel.addEventListener('click',hideDustMenu);
-menuScrim.addEventListener('click',hideDustMenu);
+menuScrim.addEventListener('pointerdown',hideDustMenu);
 
 /* ---------- 通用 ---------- */
 function resetAll(){
