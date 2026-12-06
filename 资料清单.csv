@@ -19,11 +19,12 @@
 18,动效与交互,AVF-BTN-008,八个页面动效,packs/p24,1,packs/p24/PageMotion-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/CvnvbjVxdov1KFxuyG4crzPZnUb
 19,动效与交互,AVF-YM-002,玻璃 App 全流程,packs/p23,1,packs/p23/GlassApp-Motion-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/ABTGbdgG0oBnohxM1Uxcncsjn9b
 20,动效与交互,SIRI · EDGE,苹果跑马灯 · 边缘光,packs/p25,1,packs/p25/苹果跑马灯_边缘光实验台/index.html,https://t3h1ee85pl.feishu.cn/file/Gq12b3WiaosCnuxXl8UcLXpfnvf
-21,页面与叙事,AVF-YM-003,GlassDeck 演示模板,packs/p20,1,packs/p20/GlassDeck-Template-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/M1wbbxYDeoKbpbxzjNGcQqSBnkd
-22,页面与叙事,AVF-YM-007,去 AI 味,packs/p07,2,packs/p07/De-AI-Page-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/HUvSb12gGouVN8x4i3och97GnRc
-23,页面与叙事,AVF-YM-005,一千扇窗,packs/p21,1,packs/p21/Windows-Of-Words-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/PaxWbTVkKojbSRxQfcPcZbofnih
-24,页面与叙事,AVF-YM-006,已读不回,packs/p09,1,packs/p09/Uncertainty-Lab-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/QzTKbNyzuo7FXdx7BWMcqd4Wnng
-25,页面与叙事,LYRICS · GLASS,液态玻璃歌词播放器,packs/p17,1,packs/p17/液态玻璃歌词播放器/index.html,https://t3h1ee85pl.feishu.cn/file/EewGbuzqgoO41ixQo8ZcLQ8anch
-26,工程与跨端,YeMotion · MG,YeMotion MG 源码,packs/p04,1,packs/p04/MG-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/ANkObPi96oJUYxxqp3tcIa9fnUd
-27,工程与跨端,幡 · 坛经,幡动心动 · 落字成幡,packs/p10,1,packs/p10/幡动心动_落字成幡实验台/index.html,https://t3h1ee85pl.feishu.cn/file/W6W9bv1X4oPzAmxOgrIcRNtxnYg
-28,工程与跨端,MINIAPP · WINFORMS,小程序与 WinForms,packs/p12,0,（无网页演示）,https://t3h1ee85pl.feishu.cn/file/Xq3xbEwg3oEqaTx8ZaOcqxaenIf
+21,动效与交互,删除 · 四法,删除的四种手法,packs/p29,1,packs/p29/删除的四种手法/index.html,
+22,页面与叙事,AVF-YM-003,GlassDeck 演示模板,packs/p20,1,packs/p20/GlassDeck-Template-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/M1wbbxYDeoKbpbxzjNGcQqSBnkd
+23,页面与叙事,AVF-YM-007,去 AI 味,packs/p07,2,packs/p07/De-AI-Page-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/HUvSb12gGouVN8x4i3och97GnRc
+24,页面与叙事,AVF-YM-005,一千扇窗,packs/p21,1,packs/p21/Windows-Of-Words-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/PaxWbTVkKojbSRxQfcPcZbofnih
+25,页面与叙事,AVF-YM-006,已读不回,packs/p09,1,packs/p09/Uncertainty-Lab-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/QzTKbNyzuo7FXdx7BWMcqd4Wnng
+26,页面与叙事,LYRICS · GLASS,液态玻璃歌词播放器,packs/p17,1,packs/p17/液态玻璃歌词播放器/index.html,https://t3h1ee85pl.feishu.cn/file/EewGbuzqgoO41ixQo8ZcLQ8anch
+27,工程与跨端,YeMotion · MG,YeMotion MG 源码,packs/p04,1,packs/p04/MG-Pack/demo/index.html,https://t3h1ee85pl.feishu.cn/file/ANkObPi96oJUYxxqp3tcIa9fnUd
+28,工程与跨端,幡 · 坛经,幡动心动 · 落字成幡,packs/p10,1,packs/p10/幡动心动_落字成幡实验台/index.html,https://t3h1ee85pl.feishu.cn/file/W6W9bv1X4oPzAmxOgrIcRNtxnYg
+29,工程与跨端,MINIAPP · WINFORMS,小程序与 WinForms,packs/p12,0,,https://t3h1ee85pl.feishu.cn/file/Xq3xbEwg3oEqaTx8ZaOcqxaenIf

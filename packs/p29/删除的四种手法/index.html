@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>删除的四种手法 · 交互实验</title>
+<style>
+:root{
+  --bg:#f2efe7; --ink:#17150f; --ink2:#423d33; --muted:#7b7467; --faint:#a69e90;
+  --line:rgba(23,21,15,.12); --line2:rgba(23,21,15,.2);
+  --panel:#fbf9f3; --card:#fff;
+  --dark:#14130f; --dark2:#1e1c17; --dark3:#262219; --cream:#f2ece0; --dim:#9c9484;
+  --red:#ff3b30; --blue:#5b8cff; --gold:#e8b25c; --green:#70b58a;
+  --sans:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:
+    radial-gradient(900px 520px at 8% -10%, #ffe9c9 0%, rgba(255,233,201,0) 62%),
+    radial-gradient(760px 480px at 96% 0%, #dbe7df 0%, rgba(219,231,223,0) 60%),
+    var(--bg);
+  color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.page{max-width:1120px;margin:0 auto;padding:52px 24px 64px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.kicker{margin:0 0 10px;font-size:11px;letter-spacing:.18em;color:var(--muted)}
+h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.sub{margin:12px 0 0;color:var(--ink2);font-size:13.5px;max-width:560px}
+.head-mark{font-family:var(--mono);text-align:right;color:var(--faint);line-height:1.1}
+.head-mark b{display:block;font-family:var(--sans);font-size:44px;color:var(--ink);font-weight:500;letter-spacing:-.03em}
+.head-mark span{font-size:10px;letter-spacing:.2em}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:28px 0 26px}
+.tab{
+  position:relative;text-align:left;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.55);
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.tab:hover{background:#fff}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#f8f4ea}
+.tab i{display:block;font-family:var(--mono);font-style:normal;font-size:9.5px;letter-spacing:.12em;color:var(--faint);margin-bottom:3px}
+.tab.on i{color:rgba(248,244,234,.55)}
+.tab span{display:block;font-size:14px;font-weight:500}
+.tab em{display:block;font-style:normal;font-size:10.5px;color:var(--faint);margin-top:1px}
+.tab.on em{color:rgba(248,244,234,.6)}
+
+.layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:46px;align-items:start}
+.phone-wrap{position:relative}
+.phone{
+  position:relative;width:100%;height:604px;border-radius:32px;overflow:hidden;
+  background:linear-gradient(180deg,#191712,#12110d);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 40px 80px -40px rgba(30,24,12,.65), inset 0 1px 0 rgba(255,255,255,.06);
+  padding:12px;display:flex;flex-direction:column;
+}
+.phone-bar{display:flex;align-items:center;gap:8px;padding:6px 8px 12px;color:var(--dim);font-size:11px;letter-spacing:.06em}
+.phone-bar .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(112,181,138,.14)}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.phone-bar b{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--faint)}
+.restore{display:none;font-size:10px;color:#b9ccff;border-bottom:1px solid rgba(185,204,255,.4);padding:0}
+.restore.show{display:inline}
+.list{list-style:none;margin:0;padding:2px 2px 0;flex:1;overflow:hidden}
+.row{
+  position:relative;border-radius:14px;margin-bottom:10px;overflow:hidden;
+  background:var(--dark2);border:1px solid rgba(255,255,255,.07);
+}
+.front{
+  position:relative;z-index:2;display:flex;gap:10px;align-items:flex-start;
+  padding:13px 12px;background:var(--dark2);border-radius:14px;
+  transform:translateX(0);will-change:transform;
+  touch-action:pan-y;
+}
+.avatar{
+  width:32px;height:32px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;
+  font-size:12px;color:#0f0e0a;font-weight:600;background:var(--c,#c9a06a);
+}
+.txt{min-width:0;flex:1}
+.meta{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.meta b{font-size:12.5px;color:var(--cream);font-weight:500}
+.meta time{font-family:var(--mono);font-size:9px;color:#6f695d}
+.txt p{margin:0;font-size:12.5px;line-height:1.6;color:#d9d2c4;word-break:break-word}
+.trash{
+  flex-shrink:0;font-size:10px;color:#ff9d92;border:1px solid rgba(255,59,48,.32);
+  border-radius:6px;padding:3px 7px;margin-top:2px;background:rgba(255,59,48,.06);
+}
+.list[data-mode="element"] .trash,
+.list[data-mode="swipe"] .trash{display:none}
+.acts{position:absolute;top:1px;right:1px;bottom:1px;width:160px;display:flex;z-index:1;border-radius:13px;overflow:hidden;background:var(--dark2)}
+.act{flex:1;font-size:11.5px;color:#fff;background:#3a352b}
+.act.del{background:var(--red)}
+.list:not([data-mode="swipe"]) .acts{display:none}
+.list[data-mode="swipe"] .acts{visibility:hidden}
+.row.open .acts,.row.dragging .acts{visibility:visible}
+.row.open .front{transform:translateX(-160px)}
+
+.hint{margin:8px 4px 8px;font-size:11px;color:#8b8477;letter-spacing:.02em;min-height:18px;transition:opacity .2s}
+.phone.undoing .hint{opacity:0}
+.composer{
+  flex-shrink:0;display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 14px;
+  border-radius:12px;border:1px solid rgba(255,255,255,.09);background:#1b1915;
+  color:#6f695d;font-size:12px;
+}
+.composer i{
+  margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:#2e2a21;color:#b9b09e;font-style:normal;font-size:13px;
+}
+.toast{
+  position:absolute;left:50%;bottom:74px;transform:translate(-50%,10px);z-index:9;
+  background:rgba(242,236,224,.94);color:#17150f;font-size:11px;padding:7px 12px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.undo{
+  position:absolute;left:14px;right:14px;bottom:14px;z-index:8;
+  background:#26231c;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+  transform:translateY(90px);opacity:0;pointer-events:none;
+  transition:opacity .18s;
+  box-shadow:0 20px 40px -20px #000;overflow:hidden;
+}
+.undo.show{opacity:1;pointer-events:auto}
+.undo-main{display:flex;align-items:center;gap:10px;padding:10px 12px 11px}
+.undo-main span{font-size:11.5px;color:#e7e0d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo-main button{margin-left:auto;font-size:11.5px;color:#f0c27a;font-weight:500}
+.undo-line{display:block;height:2px;background:#f0c27a;transform-origin:left;transform:scaleX(1)}
+.undo.show .undo-line{animation:drain 5s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+.confirm{
+  position:absolute;inset:0;z-index:3;display:flex;align-items:center;gap:8px;justify-content:center;
+  padding:12px;background:rgba(20,19,15,.92);border:1px dashed rgba(255,255,255,.18);border-radius:14px;
+}
+.confirm span{font-size:11px;color:#b7af9f;margin-right:4px}
+.confirm button{font-size:11px;padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.18);color:#e9e2d4}
+.confirm button.ok{background:var(--red);border-color:var(--red);color:#fff}
+.row.hidden-row .front{opacity:0}
+.row.hidden-row::after{
+  content:"已隐藏";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:10.5px;color:#6d675b;border:1px dashed rgba(255,255,255,.14);border-radius:14px;
+}
+.row.dissolving{border-color:transparent;background:transparent;transition:border-color .55s ease,background .55s ease}
+.row.dissolving .front{opacity:0;transition:opacity .6s ease}
+.sel{
+  position:absolute;z-index:4;border:2px solid var(--blue);border-radius:14px;
+  box-shadow:0 0 0 3px rgba(91,140,255,.18);opacity:0;pointer-events:none;
+  transition:opacity .15s;
+}
+.sel.show{opacity:1}
+#fx{position:absolute;inset:0;z-index:5;pointer-events:none}
+
+.side{padding-top:4px}
+.side-head{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.side-head span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.side-head h2{margin:0;font-size:24px;font-weight:600;letter-spacing:.01em}
+.spec{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.spec li{position:relative;padding-left:16px;font-size:12.5px;line-height:1.75;color:var(--ink2)}
+.spec li::before{content:"";position:absolute;left:0;top:.72em;width:7px;height:1px;background:var(--faint)}
+.params{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0}
+.params span{font-family:var(--mono);font-size:9.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 7px;background:rgba(255,255,255,.5)}
+.side-actions{display:flex;gap:8px;margin-top:24px}
+.btn{height:38px;padding:0 16px;border-radius:8px;background:var(--ink);color:#f8f4ea;font-size:12px}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.fine{margin:16px 0 0;font-size:10.5px;color:var(--faint);line-height:1.8}
+.stage-note{margin:12px 4px 0;font-size:10.5px;color:var(--faint)}
+
+@media(max-width:900px){
+  .page{padding:30px 16px 46px}
+  .head{margin-bottom:18px}
+  .head-mark{display:none}
+  h1{font-size:clamp(32px,9vw,44px)}
+  .sub{font-size:12.5px;margin-top:8px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 0}
+  .tab{min-width:0;padding:9px 11px}
+  .tab span{font-size:12.5px}
+  .tab em{display:none}
+  .layout{display:block}
+  .phone{height:min(560px,72vh);border-radius:26px}
+  .side{margin-top:26px}
+  .side-head h2{font-size:21px}
+  .spec li{font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <div>
+      <p class="kicker">交互实验 · 删除</p>
+      <h1>删除的四种手法</h1>
+      <p class="sub">同一条消息，四种消失方式。点选、拖拽、确认、撤销，每一种都能亲手试。</p>
+    </div>
+    <div class="head-mark"><b>04</b><span>种手法</span></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-mode="dust"><i>01</i><span>灰飞消散</span><em>沙粒</em></button>
+    <button class="tab" data-mode="element"><i>02</i><span>元素消散</span><em>星尘</em></button>
+    <button class="tab" data-mode="swipe"><i>03</i><span>左滑删除</span><em>手势</em></button>
+    <button class="tab" data-mode="collapse"><i>04</i><span>合拢并撤销</span><em>弹簧</em></button>
+  </nav>
+
+  <div class="layout">
+    <section class="phone-wrap">
+      <div class="phone" id="phone">
+        <div class="phone-bar">
+          <i class="dot"></i><span>消息</span>
+          <div class="bar-right">
+            <button class="restore" id="restoreAll">已隐藏 1 项 · 显示</button>
+            <b id="msgCount">4 条</b>
+          </div>
+        </div>
+        <ul class="list" id="list" data-mode="dust"></ul>
+        <div class="hint" id="hint"></div>
+        <div class="composer"><span>回复…</span><i>↑</i></div>
+        <div class="toast" id="toast"></div>
+        <div class="undo" id="undo">
+          <div class="undo-main"><span id="undoText"></span><button id="undoBtn">撤销</button></div>
+          <i class="undo-line" id="undoLine"></i>
+        </div>
+        <div class="sel" id="sel"></div>
+        <canvas id="fx"></canvas>
+      </div>
+      <p class="stage-note">按住、拖动、点选都可以；随时用右侧“重播当前手法”重来。</p>
+    </section>
+
+    <aside class="side">
+      <div class="side-head"><span id="specNo">01</span><h2 id="specTitle">灰飞消散</h2></div>
+      <ul class="spec" id="spec"></ul>
+      <div class="params" id="params"></div>
+      <div class="side-actions">
+        <button class="btn" id="replay">重播当前手法</button>
+        <button class="btn ghost" id="resetAll">重置全部</button>
+      </div>
+      <p class="fine">纯前端演示，无第三方依赖。时间、粒子数、弹簧参数都按提示词复刻，可按需微调。</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+const MESSAGES = [
+  {id:1, name:'小林', time:'09:41', color:'#d8a76b', initial:'林', text:'新版首页我看过了，第二版更稳。'},
+  {id:2, name:'阿岚', time:'09:38', color:'#8fb7a8', initial:'岚', text:'今晚八点前把稿子发你。'},
+  {id:3, name:'交付通知', time:'09:32', color:'#c2a1d8', initial:'交', text:'文件已更新：首页动效 v3。'},
+  {id:4, name:'设计群', time:'09:28', color:'#9eb3d8', initial:'群', text:'先把删除的手感排一版，明天对。'}
+];
+
+const MODES = {
+  dust:{
+    no:'01', title:'灰飞消散', hint:'点右侧「删除」，整条消息按 5px 取样散成沙。',
+    spec:[
+      '气泡按 5px 取样成沙粒，扁椭圆，沿用气泡色。',
+      '从左往右依次脱离，前后错开约 0.4 秒。',
+      '每粒飞 0.6–0.9 秒，往右上飘，过半后淡出。',
+      '缓动 1-(1-p)^2.1，固定随机种子。',
+      '下面的消息先不动，空位留着。',
+      '动画只交代去向，确认要另做。'
+    ],
+    params:['取样 5px','错开 0.4s','飞行 0.6–0.9s','缓动 2.1','确认另做']
+  },
+  element:{
+    no:'02', title:'元素消散', hint:'点任意一条消息，蓝色选中框亮起后开始消散。',
+    spec:[
+      '点选后先亮蓝色选中框，约 0.3 秒后开始消散。',
+      '取样约 720 颗星尘：金、白、浅蓝。',
+      '从下往上依次起飞，每颗 0.5–1 秒。',
+      '元素本体 0.6 秒淡出，遮罩一起退。',
+      '版面不重排，正文位移 0。',
+      '留一个「显示已隐藏项」入口。'
+    ],
+    params:['选中 0.3s','星尘 720','上升 0.5–1s','淡出 0.6s','不重排']
+  },
+  swipe:{
+    no:'03', title:'左滑删除', hint:'按住消息往左拖：松手停在操作上，一直拖到底直接删除。',
+    spec:[
+      '慢拖：行跟手左移，露出「更多」「删除」，松手停住。',
+      '一直划到底：整行 0.3 秒滑出，直接删除。',
+      '下面的行补位：弹簧 280 / 22 / 质量 1。',
+      '删除按钮放最右，红色 #FF3B30。',
+      '删完配 5 秒撤销条。'
+    ],
+    params:['跟手位移','滑出 0.3s','弹簧 280/22','红色 #FF3B30','撤销 5s']
+  },
+  collapse:{
+    no:'04', title:'合拢并撤销', hint:'点右侧「删除」，整行收拢；底部撤销条 5 秒内可撤回。',
+    spec:[
+      '点删除立刻生效，行高收到 0：弹簧 280 / 22。',
+      '底部提示条「已删除「…」| 撤销」，至少留 5 秒。',
+      '提示条入场弹簧 280 / 18，离场 0.27 秒。',
+      '点撤销：这一行回到原位，弹簧 260 / 16。',
+      '提示条收起后，才真正提交删除。'
+    ],
+    params:['收拢 280/22','入场 280/18','离场 0.27s','撤销 260/16','提交 5s']
+  }
+};
+
+const phone=document.getElementById('phone');
+const list=document.getElementById('list');
+const tabs=document.getElementById('tabs');
+const specEl=document.getElementById('spec');
+const paramsEl=document.getElementById('params');
+const hintEl=document.getElementById('hint');
+const undo=document.getElementById('undo');
+const undoText=document.getElementById('undoText');
+const undoBtn=document.getElementById('undoBtn');
+const restoreAll=document.getElementById('restoreAll');
+const toast=document.getElementById('toast');
+const sel=document.getElementById('sel');
+const canvas=document.getElementById('fx');
+const ctx=canvas.getContext('2d');
+
+let mode='dust';
+let hiddenCount=0;
+let undoState=null;
+let undoTick=0;
+let parts=[];
+let raf=null;
+let toastTimer=null;
+let epoch=0;
+
+function rowHTML(m){
+  return '<li class="row" data-id="'+m.id+'">'
+    + '<div class="acts"><button class="act more" type="button">更多</button><button class="act del" type="button">删除</button></div>'
+    + '<div class="front">'
+    +   '<span class="avatar" style="--c:'+m.color+'">'+m.initial+'</span>'
+    +   '<div class="txt"><div class="meta"><b>'+m.name+'</b><time>'+m.time+'</time></div><p>'+m.text+'</p></div>'
+    +   '<button class="trash" type="button">删除</button>'
+    + '</div></li>';
+}
+
+function renderList(){
+  list.dataset.mode=mode;
+  list.innerHTML=MESSAGES.map(rowHTML).join('');
+  hiddenCount=0; restoreAll.classList.remove('show');
+  bindRows();
+  updateCount();
+}
+
+function updateCount(){
+  const n=list.querySelectorAll('.row').length;
+  document.getElementById('msgCount').textContent=n+' 条';
+}
+
+function bindRows(){
+  list.querySelectorAll('.row').forEach(function(row){
+    const m=MESSAGES.find(function(x){return String(x.id)===row.dataset.id;});
+    const trash=row.querySelector('.trash');
+    const front=row.querySelector('.front');
+    if(mode==='dust'||mode==='collapse'){
+      trash.addEventListener('click',function(e){ e.stopPropagation();
+        if(mode==='dust') startDust(row,m); else startCollapse(row,m);
+      });
+    }
+    if(mode==='element'){
+      row.addEventListener('click',function(e){ if(e.target.closest('.trash')) return; startElement(row,m); });
+    }
+    if(mode==='swipe'){
+      row.querySelector('.act.del').addEventListener('click',function(){ fullSwipe(row,m,front); });
+      row.querySelector('.act.more').addEventListener('click',function(){ showToast('更多操作（演示）'); });
+      bindSwipe(row,front,m);
+    }
+  });
+}
+
+/* ---------- 通用 ---------- */
+function resetAll(){
+  epoch++; clearFx(); hideUndo(true); sel.classList.remove('show');
+  renderList(); showMode(mode);
+}
+function showMode(m){
+  const cfg=MODES[m];
+  document.getElementById('specNo').textContent=cfg.no;
+  document.getElementById('specTitle').textContent=cfg.title;
+  specEl.innerHTML=cfg.spec.map(function(s){return '<li>'+s+'</li>';}).join('');
+  paramsEl.innerHTML=cfg.params.map(function(p){return '<span>'+p+'</span>';}).join('');
+  hintEl.textContent=cfg.hint;
+}
+function showToast(t){
+  toast.textContent=t; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show');},1600);
+}
+function rowRect(row){
+  const p=phone.getBoundingClientRect(), r=row.getBoundingClientRect();
+  return {x:r.left-p.left, y:r.top-p.top, w:r.width, h:r.height};
+}
+
+/* ---------- 画布与粒子 ---------- */
+function fitCanvas(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(phone.clientWidth*dpr);
+  canvas.height=Math.round(phone.clientHeight*dpr);
+  canvas.style.width=phone.clientWidth+'px';
+  canvas.style.height=phone.clientHeight+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function clearFx(){
+  parts=[]; if(raf){cancelAnimationFrame(raf);raf=null;}
+  ctx.clearRect(0,0,phone.clientWidth,phone.clientHeight);
+}
+function rng(seed){
+  return function(){
+    seed|=0; seed=seed+0x6D2B79F5|0;
+    let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function frame(now){
+  ctx.clearRect(0,0,phone.clientWidth,phone.clientHeight);
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    if(now<p.t0) continue;
+    let t=(now-p.t0)/p.dur;
+    if(t>=1){ parts.splice(i,1); continue; }
+    const e=1-Math.pow(1-t,2.1);
+    const x=p.x+p.dx*e, y=p.y+p.dy*e;
+    const a=t<.5?1:Math.max(0,1-(t-.5)/.5);
+    ctx.save(); ctx.globalAlpha=a*p.alpha; ctx.fillStyle=p.color;
+    ctx.translate(x,y); ctx.rotate(p.rot);
+    if(p.shape==='dot'){ ctx.beginPath(); ctx.arc(0,0,p.rx,0,Math.PI*2); ctx.fill(); }
+    else { ctx.beginPath(); ctx.ellipse(0,0,p.rx,p.ry,0,0,Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  }
+  if(parts.length) raf=requestAnimationFrame(frame);
+  else { raf=null; ctx.clearRect(0,0,phone.clientWidth,phone.clientHeight); }
+}
+function startFx(){
+  fitCanvas();
+  if(!raf) raf=requestAnimationFrame(frame);
+}
+
+function spawnDust(rect,seed){
+  const rand=rng(seed||7);
+  const step=5, cols=Math.max(1,Math.floor(rect.w/step)), rows=Math.max(1,Math.floor(rect.h/step));
+  const palette=['#5f8fe8','#7aa7ff','#9cc0ff','#c3d7ff','#e2eeff'];
+  const now=performance.now();
+  for(let iy=0;iy<rows;iy++){
+    for(let ix=0;ix<cols;ix++){
+      if(rand()<.08) continue;
+      const x=ix*step+rand()*step, y=iy*step+rand()*step;
+      const delay=(x/rect.w)*400+rand()*30;
+      const dur=600+rand()*300;
+      const isWhite=rand()<.18;
+      parts.push({
+        x:rect.x+x, y:rect.y+y,
+        dx:40+rand()*50, dy:-(8+rand()*34),
+        dur:dur, t0:now+delay, alpha:.75+rand()*.25,
+        color:isWhite?'#f7f2e8':palette[Math.min(4,Math.floor(x/rect.w*5))],
+        rx:2.5+rand()*1.7, ry:1.3+rand()*1.1, rot:rand()*Math.PI, shape:'ellipse'
+      });
+    }
+  }
+  startFx();
+}
+
+function spawnStardust(rect,seed){
+  const rand=rng(seed||13);
+  const cols=30, rows=24;
+  const palette=['#e8b25c','#f6efe2','#a9c8ff'];
+  const now=performance.now();
+  for(let iy=0;iy<rows;iy++){
+    for(let ix=0;ix<cols;ix++){
+      if(rand()<.06) continue;
+      const x=(ix+.5)/cols*rect.w+(rand()-.5)*4;
+      const y=(iy+.5)/rows*rect.h+(rand()-.5)*4;
+      const delay=(1-y/rect.h)*320+rand()*90;
+      const dur=500+rand()*500;
+      parts.push({
+        x:rect.x+x, y:rect.y+y,
+        dx:(rand()-.5)*26, dy:-(14+rand()*46),
+        dur:dur, t0:now+delay, alpha:.7+rand()*.3,
+        color:palette[Math.floor(rand()*palette.length)],
+        rx:1.4+rand()*1.7, ry:1.4+rand()*1.7, rot:0, shape:'dot'
+      });
+    }
+  }
+  startFx();
+}
+
+/* ---------- 01 灰飞消散 ---------- */
+function startDust(row,m){
+  if(row.dataset.busy) return; row.dataset.busy='1';
+  const rect=rowRect(row);
+  const front=row.querySelector('.front');
+  front.style.transition='opacity .42s ease .1s';
+  front.style.opacity='0';
+  spawnDust(rect,1000+m.id);
+  const my=epoch;
+  setTimeout(function(){
+    if(my!==epoch) return;
+    row.innerHTML='<div class="confirm"><span>已消散 · 确认删除？</span><button class="ok" type="button">确认</button><button class="no" type="button">取消</button></div>';
+    row.style.height=rect.h+'px';
+    row.querySelector('.ok').addEventListener('click',function(){
+      row.innerHTML=''; collapseRow(row,function(){ });
+      showUndo('已删除「'+m.name+'：'+m.text.slice(0,8)+'…」',{
+        onUndo:function(){ renderList(); },
+        onCommit:function(){ updateCount(); }
+      });
+    });
+    row.querySelector('.no').addEventListener('click',function(){ resetAll(); });
+  },1500);
+}
+
+/* ---------- 02 元素消散 ---------- */
+function startElement(row,m){
+  if(row.classList.contains('hidden-row')){ showToast('这一项已隐藏'); return; }
+  if(row.dataset.busy) return; row.dataset.busy='1';
+  const rect=rowRect(row);
+  sel.style.left=(rect.x+1)+'px'; sel.style.top=(rect.y+1)+'px';
+  sel.style.width=(rect.w-2)+'px'; sel.style.height=(rect.h-2)+'px';
+  sel.classList.add('show');
+  const my=epoch;
+  setTimeout(function(){
+    if(my!==epoch) return;
+    sel.classList.remove('show');
+    row.classList.add('dissolving');
+    spawnStardust(rect,2000+m.id);
+    setTimeout(function(){
+      if(my!==epoch) return;
+      row.classList.add('hidden-row');
+      hiddenCount++;
+      restoreAll.textContent='隐藏 '+hiddenCount+' · 显示';
+      restoreAll.classList.add('show');
+      showToast('已隐藏 1 项，点上方「显示」恢复');
+      updateCount();
+    },1000);
+  },300);
+}
+
+/* ---------- 03 左滑删除 ---------- */
+function bindSwipe(row,front,m){
+  let startX=0,startY=0,dx=0,base=0,dragging=false,open=false;
+  front.addEventListener('pointerdown',function(e){
+    if(e.target.closest('.trash')) return;
+    dragging=true; startX=e.clientX; startY=e.clientY;
+    base=open?-160:0; dx=0;
+    list.querySelectorAll('.row.open').forEach(function(r){
+      if(r===row) return;
+      r.classList.remove('open');
+      const f=r.querySelector('.front');
+      if(f){ f.style.transition='transform .28s ease'; f.style.transform='translateX(0)'; }
+    });
+    row.classList.add('dragging');
+    front.style.transition='none';
+    front.setPointerCapture(e.pointerId);
+  });
+  front.addEventListener('pointermove',function(e){
+    if(!dragging) return;
+    const mx=e.clientX-startX, my=e.clientY-startY;
+    if(Math.abs(my)>Math.abs(mx)+8 && !open){ return; }
+    dx=mx;
+    let x=base+dx;
+    if(x>0) x*=.15;
+    x=Math.max(-240,x);
+    front.style.transform='translateX('+x+'px)';
+  });
+  function end(e){
+    if(!dragging) return; dragging=false;
+    front.style.transition='transform .32s cubic-bezier(.2,.9,.3,1)';
+    if(base+dx<-205){ fullSwipe(row,m,front); return; }
+    if(base+dx<-70){ open=true; front.style.transform='translateX(-160px)'; row.classList.add('open'); }
+    else { open=false; front.style.transform='translateX(0)'; row.classList.remove('open'); }
+    setTimeout(function(){ row.classList.remove('dragging'); },360);
+  }
+  front.addEventListener('pointerup',end);
+  front.addEventListener('pointercancel',end);
+}
+function fullSwipe(row,m,front){
+  if(row.dataset.busy) return; row.dataset.busy='1';
+  row.style.transition='transform .3s cubic-bezier(.4,0,1,1)';
+  row.style.transform='translateX(-110%)';
+  setTimeout(function(){
+    collapseRow(row,function(){});
+    showUndo('已删除「'+m.name+'：'+m.text.slice(0,8)+'…」',{
+      onUndo:function(){ restoreRow(row); },
+      onCommit:function(){ if(row.parentNode) row.remove(); updateCount(); }
+    });
+  },300);
+}
+
+/* ---------- 04 合拢并撤销 ---------- */
+function startCollapse(row,m){
+  if(row.dataset.busy) return; row.dataset.busy='1';
+  collapseRow(row,function(){});
+  showUndo('已删除「'+m.name+'：'+m.text.slice(0,8)+'…」',{
+    onUndo:function(){ restoreRow(row); },
+    onCommit:function(){ if(row.parentNode) row.remove(); updateCount(); }
+  });
+}
+
+/* ---------- 行高收拢 / 还原 ---------- */
+function springHeight(row,from,to,k,c,done){
+  const base=Math.max(from,to,1);
+  let x=from,v=0,last=performance.now();
+  row.style.height=x+'px';
+  row.style.marginBottom=(10*Math.min(1,Math.max(0,x)/base))+'px';
+  function tick(now){
+    const dt=Math.min((now-last)/1000,.032); last=now;
+    const a=-k*(x-to)-c*v;
+    v+=a*dt; x+=v*dt;
+    if(x<0){x=0;v=0;}
+    row.style.height=x+'px';
+    row.style.marginBottom=(10*Math.min(1,x/base))+'px';
+    if(Math.abs(x-to)<.35 && Math.abs(v)<6){
+      row.style.height=to+'px';
+      row.style.marginBottom=(to>0?10:0)+'px';
+      if(done) done();
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+function collapseRow(row,done){
+  const h=row.getBoundingClientRect().height;
+  row.dataset.h=h;
+  row.style.overflow='hidden';
+  springHeight(row,h,0,280,22,function(){ if(done) done(); });
+}
+function restoreRow(row){
+  const h=parseFloat(row.dataset.h||'80');
+  row.style.overflow='hidden';
+  row.style.transition='transform .4s cubic-bezier(.16,1.1,.3,1)';
+  row.style.transform='translateX(0)';
+  const front=row.querySelector('.front');
+  if(front){ front.style.transition='transform .4s cubic-bezier(.16,1.1,.3,1)'; front.style.transform='translateX(0)'; }
+  row.classList.remove('open');
+  springHeight(row,0,h,260,16,function(){
+    row.style.height=''; row.style.marginBottom=''; row.dataset.busy='';
+  });
+}
+
+/* ---------- 撤销条 ---------- */
+function showUndo(text,opts){
+  clearTimeout(undoState&&undoState.timer);
+  undoText.textContent=text;
+  undo.classList.remove('show');
+  void undo.offsetWidth;
+  undo.style.transition='opacity .18s';
+  undo.classList.add('show');
+  phone.classList.add('undoing');
+  var my=++undoTick, y=90, v=0, last=performance.now();
+  undo.style.transform='translateY(90px)';
+  function tick(now){
+    if(my!==undoTick) return;
+    var dt=Math.min((now-last)/1000,.032); last=now;
+    var a=-280*(y-0)-18*v;
+    v+=a*dt; y+=v*dt;
+    undo.style.transform='translateY('+y+'px)';
+    if(Math.abs(y)<.3 && Math.abs(v)<6){ undo.style.transform='translateY(0px)'; return; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  const line=document.getElementById('undoLine');
+  line.style.animation='none'; void line.offsetWidth; line.style.animation='drain 5s linear forwards';
+  undoBtn.onclick=function(){
+    hideUndo(false);
+    if(opts&&opts.onUndo) opts.onUndo();
+  };
+  undoState={timer:setTimeout(function(){
+    hideUndo(false,function(){ if(opts&&opts.onCommit) opts.onCommit(); });
+  },5000)};
+}
+function hideUndo(instant,done){
+  clearTimeout(undoState&&undoState.timer); undoState=null;
+  undoTick++;
+  undo.classList.remove('show');
+  phone.classList.remove('undoing');
+  if(instant){
+    undo.style.transition='none';
+    undo.style.transform='translateY(90px)';
+    void undo.offsetWidth;
+    undo.style.transition='opacity .18s';
+    if(done) done();
+    return;
+  }
+  undo.style.transition='opacity .18s, transform .27s cubic-bezier(.4,0,1,1)';
+  undo.style.transform='translateY(90px)';
+  if(done) setTimeout(done,270);
+}
+
+/* ---------- 标签与事件 ---------- */
+document.addEventListener('pointerdown',function(e){
+  if(mode!=='swipe') return;
+  const row=e.target.closest('.row');
+  if(row && row.classList.contains('open')) return;
+  list.querySelectorAll('.row.open').forEach(function(r){
+    r.classList.remove('open');
+    const f=r.querySelector('.front');
+    if(f){ f.style.transition='transform .28s ease'; f.style.transform='translateX(0)'; }
+  });
+});
+tabs.addEventListener('click',function(e){
+  const b=e.target.closest('.tab'); if(!b) return;
+  mode=b.dataset.mode;
+  tabs.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t===b);});
+  epoch++; clearFx(); hideUndo(true); sel.classList.remove('show');
+  renderList(); showMode(mode);
+});
+document.getElementById('replay').addEventListener('click',function(){
+  epoch++; clearFx(); hideUndo(true); sel.classList.remove('show');
+  renderList(); showMode(mode);
+});
+document.getElementById('resetAll').addEventListener('click',resetAll);
+restoreAll.addEventListener('click',function(){ epoch++; clearFx(); renderList(); });
+window.addEventListener('resize',function(){ fitCanvas(); });
+
+renderList(); showMode(mode); fitCanvas();
+</script>
+</body>
+</html>
