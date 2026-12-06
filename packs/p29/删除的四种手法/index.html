@@ -98,7 +98,7 @@ h1{margin:0;font-size:clamp(38px,5vw,58px);line-height:1.1;font-weight:600;lette
 .row.open .front{transform:translateX(-160px)}
 
 .hint{margin:8px 4px 8px;font-size:11px;color:#8b8477;letter-spacing:.02em;min-height:18px;transition:opacity .2s}
-.phone.undoing .hint{opacity:0}
+.phone.undoing .hint,.phone.toasting .hint{opacity:0}
 .composer{
   flex-shrink:0;display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 14px;
   border-radius:12px;border:1px solid rgba(255,255,255,.09);background:#1b1915;
@@ -292,15 +292,15 @@ const MODES = {
     params:['选中 0.3s','星尘 720','上升 0.5–1s','淡出 0.6s','不重排']
   },
   swipe:{
-    no:'03', title:'左滑删除', hint:'按住消息往左拖：松手停在操作上，一直拖到底直接删除。',
+    no:'03', title:'左滑删除', hint:'按住消息往左拖，松手停在「更多 / 删除」；点红色「删除」才真正删除。',
     spec:[
       '慢拖：行跟手左移，露出「更多」「删除」，松手停住。',
-      '一直划到底：整行 0.3 秒滑出，直接删除。',
+      '划到底也只停在「删除」上，不自动删；点删除才整行 0.3 秒滑出。',
       '下面的行补位：弹簧 280 / 22 / 质量 1。',
       '删除按钮放最右，红色 #FF3B30。',
       '删完配 5 秒撤销条。'
     ],
-    params:['跟手位移','滑出 0.3s','弹簧 280/22','红色 #FF3B30','撤销 5s']
+    params:['跟手位移','松手停住','点删滑出 0.3s','弹簧 280/22','撤销 5s']
   },
   collapse:{
     no:'04', title:'合拢并撤销', hint:'点右侧「删除」，整行收拢；底部撤销条 5 秒内可撤回。',
@@ -337,6 +337,7 @@ let undoTick=0;
 let parts=[];
 let raf=null;
 let toastTimer=null;
+let swipeHinted=false;
 let epoch=0;
 
 function rowHTML(m){
@@ -397,8 +398,8 @@ function showMode(m){
   hintEl.textContent=cfg.hint;
 }
 function showToast(t){
-  toast.textContent=t; toast.classList.add('show');
-  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show');},1600);
+  toast.textContent=t; toast.classList.add('show'); phone.classList.add('toasting');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show');phone.classList.remove('toasting');},1800);
 }
 function rowRect(row){
   const p=phone.getBoundingClientRect(), r=row.getBoundingClientRect();
@@ -572,14 +573,17 @@ function bindSwipe(row,front,m){
     dx=mx;
     let x=base+dx;
     if(x>0) x*=.15;
-    x=Math.max(-240,x);
+    if(x<-160) x=-160+(x+160)*.22;
+    x=Math.max(-196,x);
     front.style.transform='translateX('+x+'px)';
   });
   function end(e){
     if(!dragging) return; dragging=false;
     front.style.transition='transform .32s cubic-bezier(.2,.9,.3,1)';
-    if(base+dx<-205){ fullSwipe(row,m,front); return; }
-    if(base+dx<-70){ open=true; front.style.transform='translateX(-160px)'; row.classList.add('open'); }
+    if(base+dx<-70){
+      open=true; front.style.transform='translateX(-160px)'; row.classList.add('open');
+      if(!swipeHinted){ swipeHinted=true; showToast('已停在操作上，点红色「删除」才真正删除'); }
+    }
     else { open=false; front.style.transform='translateX(0)'; row.classList.remove('open'); }
     setTimeout(function(){ row.classList.remove('dragging'); },360);
   }
@@ -653,6 +657,9 @@ function restoreRow(row){
 
 /* ---------- 撤销条 ---------- */
 function showUndo(text,opts){
+  clearTimeout(toastTimer);
+  toast.classList.remove('show');
+  phone.classList.remove('toasting');
   clearTimeout(undoState&&undoState.timer);
   undoText.textContent=text;
   undo.classList.remove('show');
