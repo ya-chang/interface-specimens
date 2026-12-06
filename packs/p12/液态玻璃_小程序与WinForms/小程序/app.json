@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "pages/tier2/tier2",
+    "pages/tier1/tier1"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#eef0f3"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YeMotion MG 实验台 · 四招</title>
+<style>
+:root{--bg:#E9EAEE;--paper:#FBFBFC;--ink:#121318;--gray:#6A6E78;--line:#D5D7DD;--acc:#3D5AFE}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:40px;margin:0 0 6px}h1 b{color:var(--acc)}
+.sub{color:var(--gray);margin:0 0 40px}
+section{background:rgba(255,255,255,.55);border:1px solid #fff;border-radius:28px;padding:28px;margin-bottom:28px;box-shadow:0 20px 50px rgba(20,24,40,.08)}
+h2{margin:0 0 4px;font-size:26px}h2 span{color:var(--acc);font-weight:800;margin-right:10px}
+p.t{color:var(--gray);margin:0 0 20px;line-height:1.6}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:center}
+.ctl{display:flex;flex-direction:column;gap:12px;min-width:240px;font:14px Consolas,monospace}
+input[type=range]{width:240px;accent-color:var(--acc)}
+button{font:600 15px Inter,"PingFang SC",sans-serif;padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* 01 camera */
+.view{position:relative;width:560px;max-width:100%;height:340px;border-radius:22px;background:#1D1F26;overflow:hidden;perspective:1400px}
+.card{position:absolute;left:50%;top:50%;width:280px;height:240px;margin:-120px 0 0 -140px;border-radius:34px;background:var(--paper);box-shadow:0 40px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:transform .6s cubic-bezier(.34,1.3,.64,1)}
+.av{width:96px;height:96px;border-radius:50%;background:#B9BDC8;box-shadow:0 0 0 4px #fff}
+.nm{font:800 30px Inter,sans-serif;color:#D5D7DD;font-style:italic}
+/* 02 morph */
+.stage2{position:relative;width:560px;max-width:100%;height:420px;border-radius:22px;background:var(--paper);overflow:hidden}
+.m{position:absolute;left:50%;top:50%;transition:all .7s cubic-bezier(.34,1.25,.64,1);background:#B9BDC8;transform:translate(-50%,-50%)}
+.phone{position:absolute;left:50%;top:50%;width:190px;height:390px;margin:-195px 0 0 -95px;border-radius:34px;background:#F2F3F6;box-shadow:inset 0 0 0 5px #D9DCE3,0 30px 60px rgba(20,24,40,.25);opacity:0;transform:scale(1.5);transition:all .7s cubic-bezier(.34,1.2,.64,1)}
+.chain{display:flex;gap:8px;align-items:center;font-weight:700}.chain i{font-style:normal;padding:6px 12px;border-radius:12px;background:rgba(18,19,24,.06)}.chain i.on{background:var(--acc);color:#fff}
+/* 03 beat */
+.stage3{position:relative;width:560px;max-width:100%;height:300px;border-radius:22px;background:var(--paper);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.word{font:900 italic 110px Inter,sans-serif;letter-spacing:-3px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.grid3{display:flex;gap:4px;margin-top:14px}.grid3 b{width:26px;height:26px;border-radius:7px;background:rgba(18,19,24,.08)}.grid3 b.on{background:var(--acc)}
+/* 04 calm */
+.stage4{position:relative;width:560px;max-width:100%;height:300px;border-radius:22px;overflow:hidden;transition:background .4s}
+.tile{position:absolute;border-radius:24px;transition:all .4s}
+.streak{position:absolute;left:-10%;width:120%;top:60%;height:3px;background:#fff;box-shadow:0 0 18px 6px rgba(255,255,255,.85),0 0 80px 26px rgba(255,255,255,.45);transition:opacity .4s}
+.author{display:flex;gap:18px;align-items:center}
+.author .av{width:64px;height:64px;box-shadow:none;background:var(--acc)}
+code{font-family:Consolas,monospace;background:rgba(18,19,24,.06);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Ye<b>Motion</b> MG 实验台</h1>
+<p class="sub">一段 MG 动画好看，靠的就是四招。每一招都可以在这里动手试一下。完整的 Remotion 源码在 <code>source/</code> 文件夹。</p>
+
+<section id="s1">
+<h2><span>01</span>动的是镜头</h2>
+<p class="t">同一张卡片：平着放就是 PPT，斜过来，再让镜头推一下，就有了空间感。拖动滑块看看。</p>
+<div class="row">
+  <div class="view"><div class="card" id="card1"><div class="av"></div><div class="nm">YeMotion</div></div></div>
+  <div class="ctl">
+    <label>rotateX <span id="vx">24</span>°<br><input id="rx" type="range" min="0" max="60" value="24"></label>
+    <label>rotateY <span id="vy">-18</span>°<br><input id="ry" type="range" min="-50" max="50" value="-18"></label>
+    <label>zoom <span id="vz">1.00</span><br><input id="zm" type="range" min="60" max="160" value="100"></label>
+    <div class="row" style="gap:10px"><button id="flat">平放（PPT）</button><button id="tilt" class="on">斜过来 + 推</button></div>
+  </div>
+</div>
+</section>
+
+<section id="s2">
+<h2><span>02</span>转场不靠切，靠变</h2>
+<p class="t">上一个镜头里的东西，直接长成下一个镜头：头像 → 灵动岛 → 手机。眼睛不用重新找重点。</p>
+<div class="row">
+  <div class="stage2"><div class="phone" id="ph"></div><div class="m" id="mm"></div></div>
+  <div class="ctl">
+    <div class="chain"><i id="c0" class="on">头像</i>→<i id="c1">灵动岛</i>→<i id="c2">手机</i></div>
+    <button id="next" class="on">下一步</button>
+  </div>
+</div>
+</section>
+
+<section id="s3">
+<h2><span>03</span>卡点</h2>
+<p class="t">先定速度（BPM），所有闪白、大字、加速都落在拍子上。节拍点：drop + k × (60 / BPM) 秒。</p>
+<div class="row">
+  <div class="stage3"><div class="word" id="w3">MOTION</div><div class="flash" id="fl"></div></div>
+  <div class="ctl">
+    <label>BPM <span id="vb">85</span><br><input id="bpm" type="range" min="60" max="160" value="85"></label>
+    <div>每拍 <span id="vs">0.706</span> s</div>
+    <div class="row" style="gap:10px"><button id="play" class="on">暂停</button><button id="mode">闪白</button></div>
+    <div class="grid3" id="g3"></div>
+  </div>
+</div>
+</section>
+
+<section id="s4">
+<h2><span>04</span>克制</h2>
+<p class="t">灰、白、一个强调色，加玻璃和一道横向光。颜色越少，动效越显得贵。</p>
+<div class="row">
+  <div class="stage4" id="st4"></div>
+  <div class="ctl"><div class="row" style="gap:10px"><button id="loud">五颜六色</button><button id="calm" class="on">克制</button></div></div>
+</div>
+</section>
+
+<section id="s5">
+<h2><span>05</span>作者</h2>
+<div class="author"><div class="av"></div><div><b>作者：画心人（simot0etf）</b><br><span style="color:var(--gray)">YeMotion · 用代码做动效。源码用法、定制需求，欢迎联系。</span></div></div>
+</section>
+</div>
+<script>
+/* YeMotion MG Pack v1.0 — 画心人（simot0etf）· MIT */
+const $=id=>document.getElementById(id);
+// 01
+const c1=$('card1');
+function cam(){const x=+$('rx').value,y=+$('ry').value,z=$('zm').value/100;$('vx').textContent=x;$('vy').textContent=y;$('vz').textContent=z.toFixed(2);c1.style.transform=`rotateX(${x}deg) rotateY(${y}deg) scale(${z})`}
+['rx','ry','zm'].forEach(i=>$(i).addEventListener('input',cam));
+function preset(x,y,z,flat){$('rx').value=x;$('ry').value=y;$('zm').value=z;$('flat').classList.toggle('on',flat);$('tilt').classList.toggle('on',!flat);cam()}
+$('flat').onclick=()=>preset(0,0,100,true);$('tilt').onclick=()=>preset(28,-22,125,false);cam();
+// 02
+const S=[{w:150,h:150,r:75,bg:'#B9BDC8',top:'50%'},{w:160,h:46,r:23,bg:'#08090B',top:'50%'},{w:66,h:20,r:10,bg:'#08090B',top:'calc(50% - 174px)'}];let st=0;
+function morph(){const s=S[st],m=$('mm');Object.assign(m.style,{width:s.w+'px',height:s.h+'px',borderRadius:s.r+'px',background:s.bg,top:s.top});
+$('ph').style.opacity=st===2?1:0;$('ph').style.transform=st===2?'scale(1)':'scale(1.5)';[0,1,2].forEach(i=>$('c'+i).classList.toggle('on',i===st))}
+$('next').onclick=()=>{st=(st+1)%3;morph()};morph();
+// 03
+const g3=$('g3');for(let i=0;i<8;i++)g3.appendChild(document.createElement('b'));
+let playing=true,mode=0,beat=0,last=performance.now(),acc=0;
+$('bpm').oninput=()=>{$('vb').textContent=$('bpm').value;$('vs').textContent=(60/$('bpm').value).toFixed(3)};
+$('play').onclick=()=>{playing=!playing;$('play').classList.toggle('on',playing);$('play').textContent=playing?'暂停':'播放'};
+const modes=['闪白','砸字','都要'];$('mode').onclick=()=>{mode=(mode+1)%3;$('mode').textContent=modes[mode]};
+function hit(){const w=$('w3'),fl=$('fl');
+ if(mode!==1){fl.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out'})}
+ if(mode!==0){w.animate([{transform:'scale(1.8)',opacity:0},{transform:'scale(.96)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1)'})}
+ [...g3.children].forEach((b,i)=>b.classList.toggle('on',i===beat%8));beat++}
+function loop(t){const dt=t-last;last=t;if(playing){acc+=dt;const p=60000/$('bpm').value;if(acc>=p){acc-=p;hit()}}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+// 04
+const st4=$('st4');
+function calm(on){$('calm').classList.toggle('on',on);$('loud').classList.toggle('on',!on);
+ const cols=on?['#FBFBFC','#FBFBFC','#3D5AFE','#121318']:['#FF4D6D','#FFC300','#3DDC97','#7B2FF7'];
+ st4.style.background=on?'#E9EAEE':'#FF8FAB';
+ st4.innerHTML=cols.map((c,i)=>`<div class="tile" style="left:${30+i*130}px;top:${60+(i%2)*40}px;width:110px;height:150px;background:${c};${on?'border:1px solid #fff;box-shadow:0 20px 40px rgba(20,24,40,.15)':'box-shadow:0 0 30px '+c}"></div>`).join('')+`<div class="streak" style="opacity:${on?1:0}"></div>`}
+$('calm').onclick=()=>calm(true);$('loud').onclick=()=>calm(false);calm(true);
+</script>
+</body>
+</html>

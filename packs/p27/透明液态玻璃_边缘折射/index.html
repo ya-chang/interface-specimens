@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>透明液态玻璃 · 边缘折射</title>
+<style>
+  :root { --bg: url(bg.jpg); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #fff; background: #0b1016 var(--bg) center / cover no-repeat;
+  }
+  #grid {
+    position: absolute; inset: 0; padding: 6vmin;
+    display: grid; gap: 3.2vmin;
+    grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr);
+  }
+  @media (max-aspect-ratio: 1/1) {
+    #grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, 1fr); padding: 5vmin; }
+  }
+  .glass { position: relative; border-radius: 28px; cursor: pointer; }
+  .glass.hidden { visibility: hidden; }
+  /* 1. 镜片：卡片里放一份和页面背景完全对齐的背景，再用 SVG 滤镜扭它 */
+  .lens { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+  .lens > i {
+    position: absolute; display: block;
+    background: var(--bg) center / cover no-repeat;
+  }
+  /* 2. 边缘高光：一圈细亮边 + 内阴影 */
+  .rim {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,var(--rim, .45)),
+      inset 1.5px 1.5px 1px rgba(255,255,255,calc(var(--rim, .45) * .9)),
+      inset -1px -1px 1px rgba(255,255,255,calc(var(--rim, .45) * .35)),
+      0 14px 40px rgba(0,0,0,.28);
+  }
+  .label {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: clamp(14px, 2.4vmin, 26px); letter-spacing: .12em;
+    text-shadow: 0 1px 6px rgba(0,0,0,.55); pointer-events: none;
+  }
+  .map { position: absolute; inset: 0; border-radius: inherit; width: 100%; height: 100%;
+         opacity: 0; transition: opacity .3s; pointer-events: none; }
+  body.show-map .map { opacity: 1; }
+
+  /* 展开的大卡片 */
+  #big { position: fixed; border-radius: 36px; z-index: 5; display: none; cursor: default; }
+  #big .back {
+    position: absolute; left: 28px; top: 24px; font-size: 18px; letter-spacing: .1em;
+    cursor: pointer; text-shadow: 0 1px 6px rgba(0,0,0,.5); background: none; border: 0; color: #fff;
+  }
+  #big .label { font-size: clamp(20px, 4vmin, 40px); }
+
+  /* 调参面板 */
+  #panel {
+    position: fixed; right: 16px; bottom: 16px; z-index: 9; width: 250px; padding: 14px 16px;
+    border-radius: 18px; font-size: 13px; color: #fff;
+    background: rgba(20, 26, 34, .55); backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+  }
+  #panel.min > :not(h3) { display: none; }
+  #panel h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; cursor: pointer; }
+  #panel label { display: block; margin: 8px 0 2px; opacity: .85; }
+  #panel input[type=range] { width: 100%; }
+  #panel .row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  #panel button {
+    flex: 1; padding: 6px 4px; border-radius: 9px; border: 0; cursor: pointer; font-size: 12px;
+    color: #fff; background: rgba(255,255,255,.14);
+  }
+  #panel button.on { background: rgba(255,255,255,.34); }
+  #panel .credit { margin-top: 10px; opacity: .55; font-size: 11px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs id="defs"></defs>
+</svg>
+
+<div id="grid"></div>
+
+<div id="big" class="glass">
+  <div class="lens"><i></i></div>
+  <canvas class="map"></canvas>
+  <div class="rim"></div>
+  <div class="label"></div>
+  <button class="back">← 返回首页</button>
+</div>
+
+<div id="panel">
+  <h3>透明液态玻璃 · 调参（点我收起）</h3>
+  <label>边缘宽度 <b id="vBezel"></b>px</label>
+  <input id="bezel" type="range" min="4" max="80" value="26">
+  <label>折射强度 <b id="vScale"></b></label>
+  <input id="scale" type="range" min="0" max="160" value="70">
+  <label>边缘弧度（越大越像厚玻璃）<b id="vCurve"></b></label>
+  <input id="curve" type="range" min="1" max="6" step=".1" value="3">
+  <label>磨砂模糊 <b id="vBlur"></b>px</label>
+  <input id="blur" type="range" min="0" max="20" step=".5" value="0">
+  <label>高光 <b id="vRim"></b></label>
+  <input id="rim" type="range" min="0" max="1" step=".05" value=".45">
+  <div class="row">
+    <button id="bMap">看位移图</button>
+    <button id="bClear" class="on">透明</button>
+    <button id="bFrost">磨砂</button>
+  </div>
+  <div class="credit">画心人（simot0etf）· 透明液态玻璃</div>
+</div>
+
+<footer id="credit" style="position:fixed;left:16px;bottom:12px;z-index:8;font-size:12px;opacity:.6;text-shadow:0 1px 4px rgba(0,0,0,.6)">透明液态玻璃 · 边缘折射 demo — 作者：画心人（simot0etf）· 背景：Gatwick 扶梯照片（Wikimedia Commons，公有领域）</footer>
+
+<script>
+/* ===================================================================
+   透明液态玻璃（Clear Liquid Glass）—— 只做边缘折射
+   原理三步：
+   1) 镜片：玻璃里放一份和页面背景完全对齐的背景（看起来就是"透明"）
+   2) 位移图：给玻璃算一张图，红色通道 = 横向推多少，绿色通道 = 竖向推多少
+      中间是 128（不推），越靠近边缘推得越多，方向朝玻璃中心
+   3) SVG feDisplacementMap 按这张图把背景挪一挪 → 边缘一圈被"弯"了
+   =================================================================== */
+const NAMES = ['音乐中心', '相册', '天气', '日历', '笔记', '地图', '时钟', '设置'];
+const P = { bezel: 26, scale: 70, curve: 3, blur: 0, rim: .45 };
+const grid = document.getElementById('grid');
+const defs = document.getElementById('defs');
+const big = document.getElementById('big');
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- 位移图：圆角矩形 SDF + 弧形边缘 ---------- */
+function makeMap(w, h, r, bezel, curve, res = 1) {
+  const W = Math.max(2, Math.round(w * res)), H = Math.max(2, Math.round(h * res));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(W, H), d = img.data;
+  const hx = w / 2, hy = h / 2, rr = Math.min(r, hx, hy);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const px = (i + .5) / res - hx, py = (j + .5) / res - hy;
+      const qx = Math.abs(px) - (hx - rr), qy = Math.abs(py) - (hy - rr);
+      // 到边缘的距离（里面为正）和边缘法线方向（朝外）
+      let dist, nx, ny;
+      if (qx > 0 && qy > 0) {
+        const l = Math.hypot(qx, qy); dist = rr - l;
+        nx = qx / l * Math.sign(px); ny = qy / l * Math.sign(py);
+      } else if (qx > qy) { dist = rr - qx; nx = Math.sign(px); ny = 0; }
+      else { dist = rr - qy; nx = 0; ny = Math.sign(py); }
+      // 0 = 正好在边上，1 = 进入玻璃 bezel 像素以后（平的部分）
+      const t = Math.min(Math.max(dist / bezel, 0), 1);
+      // 弧形边缘：越靠边越陡，推得越多；中间平的地方不推
+      const m = dist < 0 ? 0 : Math.pow(1 - t, curve);
+      const k = (j * W + i) * 4;
+      d[k] = 128 - nx * m * 127;     // R：横向
+      d[k + 1] = 128 - ny * m * 127; // G：竖向
+      d[k + 2] = 128; d[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/* ---------- SVG 滤镜：(模糊) → 位移 → 微微提亮饱和 ---------- */
+function setFilter(id, w, h, mapCanvas) {
+  let f = document.getElementById(id);
+  if (!f) {
+    f = document.createElementNS(NS, 'filter'); f.id = id;
+    f.setAttribute('filterUnits', 'userSpaceOnUse');
+    f.setAttribute('primitiveUnits', 'userSpaceOnUse');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = `
+      <feGaussianBlur in="SourceGraphic" result="b"/>
+      <feImage result="map" preserveAspectRatio="none"/>
+      <feDisplacementMap in="b" in2="map" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="d" type="saturate" values="1.15"/>`;
+    defs.appendChild(f);
+  }
+  f.setAttribute('x', 0); f.setAttribute('y', 0);
+  f.setAttribute('width', w); f.setAttribute('height', h);
+  const img = f.querySelector('feImage');
+  img.setAttribute('x', 0); img.setAttribute('y', 0);
+  img.setAttribute('width', w); img.setAttribute('height', h);
+  img.setAttribute('href', mapCanvas.toDataURL());
+  f.querySelector('feGaussianBlur').setAttribute('stdDeviation', P.blur);
+  f.querySelector('feDisplacementMap').setAttribute('scale', P.scale);
+}
+
+/* ---------- 让镜片里的背景和页面背景对齐 ---------- */
+function alignLens(el) {
+  const r = el.getBoundingClientRect(), i = el.querySelector('.lens > i');
+  i.style.left = -r.left + 'px'; i.style.top = -r.top + 'px';
+  i.style.width = innerWidth + 'px'; i.style.height = innerHeight + 'px';
+}
+
+/* ---------- 搭卡片 ---------- */
+const cards = NAMES.map((n, idx) => {
+  const g = document.createElement('div'); g.className = 'glass';
+  g.innerHTML = `<div class="lens"><i></i></div><canvas class="map"></canvas><div class="rim"></div><div class="label">${n}</div>`;
+  g.onclick = () => openBig(g, n);
+  grid.appendChild(g); return g;
+});
+
+function drawMapPreview(el, map) {
+  const cv = el.querySelector('canvas.map'); cv.width = map.width; cv.height = map.height;
+  cv.getContext('2d').drawImage(map, 0, 0);
+}
+
+function refreshGrid() {
+  const r = cards[0].getBoundingClientRect();
+  const rad = parseFloat(getComputedStyle(cards[0]).borderRadius);
+  const map = makeMap(r.width, r.height, rad, P.bezel, P.curve);
+  setFilter('lg-card', r.width, r.height, map);
+  cards.forEach(g => {
+    g.querySelector('.lens').style.filter = 'url(#lg-card)';
+    alignLens(g); drawMapPreview(g, map);
+  });
+  document.body.style.setProperty('--rim', P.rim);
+  if (big.style.display === 'block') refreshBig(1);
+}
+
+/* ---------- 点开：卡片弹簧展开成大卡片 ---------- */
+let from = null, anim = null;
+function refreshBig(res) {
+  const r = big.getBoundingClientRect();
+  const map = makeMap(r.width, r.height, 36, P.bezel * 1.3, P.curve, res);
+  setFilter('lg-big', r.width, r.height, map);
+  big.querySelector('.lens').style.filter = 'url(#lg-big)';
+  alignLens(big); if (res === 1) drawMapPreview(big, map);
+}
+function springTo(target, done) {
+  cancelAnimationFrame(anim);
+  let x = target ? 0 : 1, v = 0; const goal = target ? 1 : 0;
+  const k = 170, c = 22; let last = performance.now();
+  const end = { l: 24, t: 24, w: innerWidth - 48, h: innerHeight - 48 };
+  const step = (now) => {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    v += (-k * (x - goal) - c * v) * dt; x += v * dt;
+    const L = from.left + (end.l - from.left) * x, T = from.top + (end.t - from.top) * x;
+    const W = from.width + (end.w - from.width) * x, H = from.height + (end.h - from.height) * x;
+    Object.assign(big.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
+    refreshBig(.5);
+    if (Math.abs(x - goal) < .001 && Math.abs(v) < .01) { refreshBig(1); done && done(); return; }
+    anim = requestAnimationFrame(step);
+  };
+  anim = requestAnimationFrame(step);
+}
+let openCard = null;
+function openBig(g, name) {
+  openCard = g; from = g.getBoundingClientRect();
+  big.querySelector('.label').textContent = name;
+  big.style.display = 'block'; g.classList.add('hidden');
+  springTo(true);
+}
+big.querySelector('.back').onclick = (e) => {
+  e.stopPropagation();
+  from = openCard.getBoundingClientRect();
+  springTo(false, () => { big.style.display = 'none'; openCard.classList.remove('hidden'); });
+};
+
+/* ---------- 面板 ---------- */
+const $ = id => document.getElementById(id);
+function syncUI() {
+  for (const k of ['bezel', 'scale', 'curve', 'blur', 'rim']) {
+    $(k).value = P[k]; $('v' + k[0].toUpperCase() + k.slice(1)).textContent = P[k];
+  }
+  $('bClear').classList.toggle('on', P.blur === 0);
+  $('bFrost').classList.toggle('on', P.blur > 0);
+}
+for (const k of ['bezel', 'scale', 'curve', 'blur', 'rim']) {
+  $(k).oninput = () => { P[k] = +$(k).value; syncUI(); refreshGrid(); };
+}
+$('bMap').onclick = () => { document.body.classList.toggle('show-map'); $('bMap').classList.toggle('on'); };
+$('bClear').onclick = () => { P.blur = 0; syncUI(); refreshGrid(); };
+$('bFrost').onclick = () => { P.blur = 12; syncUI(); refreshGrid(); };
+$('panel').querySelector('h3').onclick = () => $('panel').classList.toggle('min');
+
+// 外部可调（录屏/自动演示用）：window.LG.set({scale:120})
+window.LG = { P, set(o) { Object.assign(P, o); syncUI(); refreshGrid(); }, cards, big };
+
+addEventListener('resize', refreshGrid);
+syncUI();
+(document.readyState === 'complete' ? Promise.resolve() : new Promise(r => addEventListener('load', r)))
+  .then(refreshGrid);
+</script>
+</body>
+</html>

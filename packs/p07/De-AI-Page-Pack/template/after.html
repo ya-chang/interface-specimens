@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小账本 · 门店对账工具</title>
+<!--
+  去 AI 味落地页模板（改后版）。直接改文字就能用：
+  - 颜色只改 :root 里的变量；强调色只留一个，只给主按钮和需要注意的数字。
+  - 不加渐变、emoji、发光、玻璃、多层阴影；需要分隔就用 1px 细线。
+  - 文案写具体的：谁在用、省了多少时间、解决了哪件事。
+-->
+<style>
+:root {
+  --paper: #FAF9F6;
+  --ink: #16181B;
+  --gray: #6B7078;
+  --line: #D9D6CF;
+  --accent: #E0582B;
+  --radius: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+
+header { border-bottom: 1px solid var(--line); }
+header .wrap { height: 72px; display: flex; align-items: center; gap: 40px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
+.brand i { width: 22px; height: 22px; border-radius: 4px; background: var(--ink); }
+header nav { display: flex; gap: 32px; margin-left: auto; color: var(--gray); font-size: 15px; }
+header nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border-radius: var(--radius); font-weight: 600; font-size: 16px; transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
+.btn:hover { transform: scale(1.02); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.ghost { padding: 0 4px; }
+.btn.small { height: 38px; padding: 0 16px; font-size: 14px; border: 1.5px solid var(--ink); }
+
+.hero { display: grid; grid-template-columns: 1fr 460px; gap: 56px; align-items: center; padding: 88px 0 72px; }
+.eyebrow { color: var(--gray); font-size: 15px; }
+h1 { margin-top: 16px; font-size: clamp(40px, 5.4vw, 64px); line-height: 1.12; font-weight: 600; letter-spacing: -0.03em; }
+.sub { margin-top: 20px; font-size: 19px; color: var(--gray); max-width: 30em; }
+.actions { margin-top: 32px; display: flex; gap: 16px; align-items: center; }
+
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+.panel .head { height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.panel .head span { color: var(--gray); font-size: 13px; }
+.panel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.panel th { height: 36px; font-weight: 400; font-size: 12.5px; color: var(--gray); text-align: right; border-bottom: 1px solid var(--line); }
+.panel td { height: 44px; text-align: right; border-bottom: 1px solid #EFEDE8; }
+.panel th:first-child, .panel td:first-child { text-align: left; padding-left: 20px; }
+.panel th:last-child, .panel td:last-child { padding-right: 20px; }
+.panel td:last-child { color: #9A9EA5; }
+.panel tr.flag td { background: rgba(224, 88, 43, .07); }
+.panel tr.flag td:last-child { color: var(--accent); font-weight: 600; }
+.panel .foot { padding: 12px 20px; display: flex; justify-content: space-between; color: var(--gray); font-size: 13px; }
+.panel .foot em { font-style: normal; color: var(--accent); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; border-top: 1px solid var(--line); padding: 28px 0 24px; }
+.stats b { display: block; font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stats span { color: var(--gray); }
+.stores { display: flex; flex-wrap: wrap; gap: 12px 28px; padding: 8px 0 72px; font-size: 15px; }
+.stores span { opacity: .72; }
+.stores span:first-child { opacity: 1; color: #9A9EA5; }
+
+.how { border-top: 1px solid var(--line); padding: 72px 0; display: grid; grid-template-columns: 280px 1fr; gap: 56px; }
+.how h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.how ol { list-style: none; counter-reset: s; }
+.how li { counter-increment: s; display: grid; grid-template-columns: 48px 1fr; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.how li:first-child { padding-top: 0; }
+.how li::before { content: "0" counter(s); color: var(--gray); font-family: ui-monospace, Consolas, monospace; font-size: 14px; padding-top: 3px; }
+.how li b { display: block; font-size: 18px; font-weight: 600; }
+.how li p { color: var(--gray); margin-top: 4px; }
+
+footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--gray); font-size: 14px; }
+footer .wrap { display: flex; justify-content: space-between; }
+
+@media (max-width: 860px) {
+  header nav { display: none; }
+  .hero { grid-template-columns: 1fr; padding-top: 56px; }
+  .stats, .how { grid-template-columns: 1fr; gap: 20px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#"><i></i>小账本</a>
+    <nav><a href="#">产品</a><a href="#">价格</a><a href="#">案例</a><a href="#">关于我们</a></nav>
+    <a class="btn small" href="#">免费试用</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">门店对账工具</div>
+      <h1>门店对账，<br>两天缩到二十分钟。</h1>
+      <p class="sub">连上收银机和银行流水，每一笔都自动对上。</p>
+      <div class="actions">
+        <a class="btn primary" href="#">免费试用 30 天</a>
+        <a class="btn ghost" href="#how">看看怎么用 →</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="head"><b>今日对账</b><span>11 月 16 日 · 5 家门店</span></div>
+      <table>
+        <tr><th>门店</th><th>收银</th><th>银行流水</th><th>差额</th></tr>
+        <tr><td>老街面馆</td><td>4,812.00</td><td>4,812.00</td><td>0.00</td></tr>
+        <tr><td>林记烘焙</td><td>2,365.50</td><td>2,365.50</td><td>0.00</td></tr>
+        <tr class="flag"><td>阿珍水果</td><td>1,907.30</td><td>1,907.29</td><td>-0.01</td></tr>
+        <tr><td>便民药房</td><td>3,140.00</td><td>3,140.00</td><td>0.00</td></tr>
+        <tr><td>拐角咖啡</td><td>1,276.80</td><td>1,276.80</td><td>0.00</td></tr>
+      </table>
+      <div class="foot"><span>已核对 4 / 5</span><em>1 笔待处理 →</em></div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div><b>1,200 家</b><span>小店每天都在用</span></div>
+    <div><b>3 小时</b><span>每天少花在对账上</span></div>
+    <div><b>0.01 元</b><span>差一分钱也会标出来</span></div>
+  </section>
+  <div class="stores"><span>在用的门店</span><span>老街面馆</span><span>林记烘焙</span><span>阿珍水果</span><span>便民药房</span><span>拐角咖啡</span><span>东门菜场</span></div>
+
+  <section class="how" id="how">
+    <h2>三步接上</h2>
+    <ol>
+      <li><div><b>连上收银机</b><p>支持常见的收银系统，扫码授权，不用改店里的流程。</p></div></li>
+      <li><div><b>导入银行流水</b><p>每天自动拉取，也可以手动上传对账单。</p></div></li>
+      <li><div><b>看差额</b><p>对不上的那一笔单独标出来，点开就能看到是哪一单。</p></div></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>小账本</span><span>示例页面 · 画心人</span></div>
+</footer>
+</body>
+</html>

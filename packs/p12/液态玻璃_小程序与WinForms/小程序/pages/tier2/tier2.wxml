@@ -1,0 +1,3 @@
+<!-- 第二档：背景、玻璃、文字全部画在一块 WebGL 画布里，触摸也由画布自己判断 -->
+<canvas type="webgl" id="gl" class="gl"
+        bindtouchstart="onStart" bindtouchmove="onMove" bindtouchend="onEnd" bindtouchcancel="onEnd"></canvas>

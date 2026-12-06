@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液态玻璃图标生成器 · 画心人</title>
+<style>
+  :root { --ink:#1F2227; --gray:#6E737B; --acc:#D8922A; --bg:#ECEFF3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 'PingFang SC','Microsoft YaHei',system-ui,sans-serif; }
+  header { padding: 22px 28px 6px; }
+  header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; }
+  header p { margin: 4px 0 0; color: var(--gray); }
+  .wrap { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 20px; padding: 16px 28px 28px; }
+  .stage { position: relative; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 70px rgba(30,34,44,.14); background: #fff; touch-action: none; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .label { position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); pointer-events: none; font-weight: 700; color: rgba(31,34,39,.78); white-space: nowrap; }
+  .panel { padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 20px 50px rgba(30,34,44,.1); backdrop-filter: blur(18px); }
+  .panel h2 { margin: 6px 0 10px; font-size: 15px; color: var(--gray); font-weight: 600; letter-spacing: 1px; }
+  .row { display: grid; grid-template-columns: 78px 1fr 52px; align-items: center; gap: 10px; margin: 8px 0; }
+  .row b { font-weight: 600; }
+  .row span { text-align: right; color: var(--gray); font: 12px Consolas,monospace; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+  .seg button, .btn { border: 1px solid rgba(31,34,39,.12); background: #fff; color: var(--ink); padding: 6px 12px; border-radius: 999px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--acc); color: #fff; border-color: transparent; }
+  .btn.acc { background: var(--ink); color: #fff; }
+  input[type=text] { width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(31,34,39,.15); font: inherit; }
+  section { padding: 10px 28px 40px; max-width: 1100px; }
+  section h2 { font-size: 20px; }
+  code, pre { font-family: Consolas, 'Cascadia Mono', monospace; }
+  pre { background: #1F2227; color: #E8EAF0; padding: 16px 18px; border-radius: 14px; overflow: auto; font-size: 13px; }
+  .tip { color: var(--gray); font-size: 13px; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>液态玻璃图标生成器</h1>
+  <p>形状 → 高度图 → 法线 → 折射 / 高光 / 色散 → 影子 + 焦散。按住胶囊会像果冻一样压扁，拖着它从文字上划过就是一块透镜。</p>
+</header>
+
+<div class="wrap">
+  <div class="stage" id="stage" style="aspect-ratio: 16/10"><canvas id="cv"></canvas><div class="label" id="lab"></div></div>
+  <div class="panel">
+    <h2>背景</h2>
+    <div class="seg" id="bgSeg"><button data-v="plain" class="on">白色桌面</button><button data-v="text">文字</button><button data-v="grid">网格</button><button data-v="wall">浅色壁纸</button></div>
+    <h2>看拆解</h2>
+    <div class="seg" id="visSeg"><button data-v="" class="on">玻璃</button><button data-v="vHeight">高度图</button><button data-v="vNormal">法线</button><button data-v="vDisp">位移贴图</button></div>
+    <h2>形状</h2>
+    <div id="sl1"></div>
+    <h2>光学</h2>
+    <div id="sl2"></div>
+    <h2>桌面</h2>
+    <div id="sl3"></div>
+    <h2>按钮文字</h2>
+    <input type="text" id="txt" placeholder="留空 = 纯图标">
+    <div class="seg" style="margin-top:12px">
+      <button class="btn acc" id="copy">复制参数</button>
+      <button class="btn" id="png">导出 PNG</button>
+      <button class="btn" id="reset">恢复默认</button>
+    </div>
+    <div class="tip">参数也能写在网址里：<code>?waist=0.2&amp;ior=1.6</code></div>
+  </div>
+</div>
+
+<section>
+  <h2>原理（30 秒版）</h2>
+  <ol>
+    <li><b>形状</b>：圆角矩形的有向距离场（SDF），长边中间减一点，就有了“腰身”。</li>
+    <li><b>高度图</b>：离边缘的距离 t 小于倒角宽 B 时，高度沿圆弧从 0 升到满；再往里是平台，高度不变。</li>
+    <li><b>法线</b>：由高度的斜率得到。平台上法线笔直朝上，边缘越陡越斜。</li>
+    <li><b>折射</b>：竖直往下看的光线按 <code>refract(I, N, 1/ior)</code> 偏折，走到桌面的距离 = 高度 / cos，偏移量就是这个像素去背景里取色的位置。这就是“位移贴图”。</li>
+    <li><b>色散</b>：红、绿、蓝用三个折射率各算一次位移。</li>
+    <li><b>高光</b>：<code>pow(dot(N, H), 70)</code>，左上一条主高光，右下一条弱的内反射；边缘再叠一点菲涅尔。</li>
+    <li><b>桌面</b>：偏移的软阴影（玻璃正下方很淡，因为它透光）+ 缩小一圈、挪进阴影的提亮光斑（焦散）。玻璃里面不加模糊、不加白。</li>
+  </ol>
+  <h2>在自己的页面里用</h2>
+<pre>&lt;canvas id="glass" style="width:600px;height:360px"&gt;&lt;/canvas&gt;
+&lt;script src="pill-gl.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const W = 600, H = 360, dpr = devicePixelRatio || 1;
+  const cv = document.getElementById('glass');
+  const gl = new GlassPill.PillGL(cv, {vw: W, vh: H, dpr});
+  gl.setBg(GlassPill.makeBg(W, H, dpr, {mode: 'plain'}));      // 也可以传你自己画好的 canvas
+  gl.render({cx: 300, cy: 170, w: 360, h: 140, waist: 0.12, ior: 1.5, disp: 0.045});
+&lt;/script&gt;</pre>
+  <p class="tip">想放在真实网页内容上：把那块内容画进一个 canvas（或用截图）当背景传给 <code>setBg</code>。</p>
+  <h2 id="demo">作者</h2>
+  <p>画心人（simot0etf）· 代码 MIT，可商用，保留这行署名即可。</p>
+</section>
+
+<script src="pill-gl.js"></script>
+<script>
+(function () {
+  const D = GlassPill.DEF;
+  const SL = [
+    ['sl1', 'corner', '圆角', 0.2, 1, 0.01], ['sl1', 'waist', '腰身', 0, 0.35, 0.01], ['sl1', 'w', '宽', 160, 900, 1], ['sl1', 'h', '高', 80, 420, 1],
+    ['sl2', 'thick', '厚度', 4, 90, 1], ['sl2', 'bevel', '倒角宽', 0.1, 1, 0.01], ['sl2', 'ior', '折射率', 1.05, 2.2, 0.01], ['sl2', 'refr', '折射强度', 0, 4, 0.05],
+    ['sl2', 'disp', '色散', 0, 0.25, 0.005], ['sl2', 'spec', '高光', 0, 2, 0.05], ['sl2', 'fresnel', '菲涅尔', 0, 2, 0.05], ['sl2', 'edge', '边缘暗线', 0, 1, 0.05],
+    ['sl2', 'light', '光的方向', -3.14, 3.14, 0.01], ['sl2', 'mag', '放大', 1, 1.6, 0.01],
+    ['sl3', 'shadow', '影子', 0, 1.5, 0.05], ['sl3', 'caustic', '焦散', 0, 2, 0.05],
+  ];
+  const START = {w: 520, h: 210};
+  const P = Object.assign({}, D, START);
+  const q = new URLSearchParams(location.search);
+  for (const [k, v] of q) if (k in P && !isNaN(+v)) P[k] = +v;
+  const inputs = {};
+  for (const [box, k, name, lo, hi, st] of SL) {
+    const row = document.createElement('label'); row.className = 'row';
+    row.innerHTML = `<b>${name}</b><input type="range" min="${lo}" max="${hi}" step="${st}"><span></span>`;
+    const inp = row.querySelector('input'), sp = row.querySelector('span');
+    inp.value = P[k]; sp.textContent = (+P[k]).toFixed(st < 1 ? 2 : 0);
+    inp.oninput = () => { P[k] = +inp.value; sp.textContent = (+inp.value).toFixed(st < 1 ? 2 : 0); };
+    inputs[k] = [inp, sp, st];
+    document.getElementById(box).appendChild(row);
+  }
+  const stage = document.getElementById('stage'), cv = document.getElementById('cv'), lab = document.getElementById('lab');
+  let gl, vw = 0, vh = 0, dpr = Math.min(2, devicePixelRatio || 1), bgMode = q.get('bg') || 'plain', bgCv = null, vis = '';
+  try { gl = new GlassPill.PillGL(cv, {}); } catch (e) { stage.innerHTML = '<p style="padding:30px">这个浏览器不支持 WebGL。</p>'; return; }
+  function rebuildBg() {
+    bgCv = GlassPill.makeBg(vw, vh, dpr, {mode: bgMode, title: 'Liquid Glass', titleSize: Math.round(vh * .2), lines: ['液态玻璃 · 高度图 · 法线 · 折射 · 高光 · 色散', '拖着胶囊从文字上划过，字会被放大、被弯过去', '画心人 · Liquid Glass Pill']});
+    gl.setBg(bgCv);
+  }
+  let pos = null;
+  function resize() {
+    const r = stage.getBoundingClientRect(); vw = Math.round(r.width); vh = Math.round(r.height);
+    gl.size(vw, vh, dpr); if (!pos) { pos = {x: vw / 2, y: vh / 2}; if (!q.has('w')) { P.w = Math.round(vw * .46); START.w = P.w; inputs.w[0].value = P.w; inputs.w[1].textContent = P.w; } if (!q.has('h')) { P.h = Math.round(P.w * .4); START.h = P.h; inputs.h[0].value = P.h; inputs.h[1].textContent = P.h; } } rebuildBg();
+  }
+  new ResizeObserver(resize).observe(stage); resize();
+  function seg(id, fn) {
+    const el = document.getElementById(id);
+    el.querySelectorAll('button').forEach((b) => { if (id === 'bgSeg') b.classList.toggle('on', b.dataset.v === bgMode); b.onclick = () => { el.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); fn(b.dataset.v); }; });
+  }
+  seg('bgSeg', (v) => { bgMode = v; rebuildBg(); });
+  seg('visSeg', (v) => { vis = v; });
+
+  // 交互：按住 = 果冻压扁；按住拖动 = 移动（顺着速度拉长）
+  const jelly = new GlassPill.Jelly();
+  let down = false, grab = null, vx = 0, last = null;
+  const local = (e) => { const r = stage.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+  stage.addEventListener('pointerdown', (e) => { const p = local(e); down = true; grab = {dx: pos.x - p.x, dy: pos.y - p.y}; last = p; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', (e) => { if (!down) return; const p = local(e); vx = vx * .6 + (p.x - last.x) * .4; last = p; pos.x = p.x + grab.dx; pos.y = p.y + grab.dy; });
+  const up = () => { down = false; };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+
+  const txt = document.getElementById('txt');
+  txt.value = q.get('text') || '';
+  let t0 = performance.now();
+  function frame(t) {
+    const dt = Math.min(.05, (t - t0) / 1000); t0 = t;
+    vx *= .85;
+    const s = jelly.step(dt, down, vx);
+    const o = Object.assign({}, P, {cx: pos.x, cy: pos.y, sx: s.sx, sy: s.sy, vHeight: vis === 'vHeight' ? 1 : 0, vNormal: vis === 'vNormal' ? 1 : 0, vDisp: vis === 'vDisp' ? 1 : 0});
+    gl.render(o);
+    lab.textContent = txt.value; lab.style.left = pos.x + 'px'; lab.style.top = pos.y + 'px';
+    lab.style.fontSize = Math.round(P.h * .26) + 'px'; lab.style.transform = `translate(-50%,-50%) scale(${s.sx},${s.sy})`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  document.getElementById('copy').onclick = () => {
+    const out = {}; for (const [, k] of SL) out[k] = P[k];
+    const s = JSON.stringify(out, null, 2);
+    (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => alert('参数已复制'), () => prompt('复制下面的参数', s));
+  };
+  document.getElementById('png').onclick = () => { const a = document.createElement('a'); a.download = 'liquid-glass.png'; a.href = cv.toDataURL('image/png'); a.click(); };
+  document.getElementById('reset').onclick = () => { Object.assign(P, D, START); for (const k in inputs) { const [inp, sp, st] = inputs[k]; inp.value = P[k]; sp.textContent = (+P[k]).toFixed(st < 1 ? 2 : 0); } pos = {x: vw / 2, y: vh / 2}; };
+})();
+</script>
+</body>
+</html>

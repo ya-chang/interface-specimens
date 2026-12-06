@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iPad 锁屏到主屏 · 一个进度值驱动所有层 — 画心人</title>
+<style>
+  :root { --acc: #F2B544; --ink: #F4F1EA; --dim: rgba(244,241,234,.6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0B0B0D; color: var(--ink); font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: 2px; }
+  .sub { color: var(--dim); margin: 0 0 22px; }
+  .stage { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; }
+  .pad { position: relative; flex: 1 1 760px; max-width: 1000px; aspect-ratio: 1224 / 864; background: #0A0A0B; border-radius: 40px; box-shadow: 0 40px 110px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.12); touch-action: none; user-select: none; }
+  .screen { position: absolute; left: 0; top: 0; width: 1180px; height: 820px; border-radius: 36px; overflow: hidden; transform-origin: 0 0; cursor: grab; }
+  .layer { position: absolute; left: 0; top: 0; width: 1180px; height: 820px; }
+  .icon { position: absolute; width: 74px; text-align: center; will-change: transform, opacity; }
+  .tile { width: 74px; height: 74px; border-radius: 17px; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.25); }
+  .name { margin: 6px 0 0 -23px; width: 120px; font-size: 15px; color: rgba(255,255,255,.92); text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .dock { position: absolute; left: 250px; top: 690px; width: 680px; height: 106px; border-radius: 32px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .clock { position: absolute; left: 0; top: 50px; width: 1180px; text-align: center; font-weight: 200; font-size: 250px; line-height: 1; letter-spacing: -5px; color: rgba(255,255,255,.32); -webkit-text-stroke: 3px rgba(255,255,255,.9); }
+  .date { position: absolute; left: 0; top: 40px; width: 1180px; text-align: center; font-weight: 600; font-size: 26px; color: rgba(255,255,255,.92); }
+  .note { position: absolute; left: 360px; top: 380px; width: 460px; height: 78px; border-radius: 22px; background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.35); display: flex; align-items: center; gap: 16px; padding: 0 18px; }
+  .hint { position: absolute; left: 0; top: 742px; width: 1180px; text-align: center; font-size: 18px; color: rgba(255,255,255,.85); }
+  .cc { position: absolute; border-radius: 34px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 10px 30px rgba(0,0,0,.18); overflow: hidden; transform-origin: 50% 0; will-change: transform, opacity; }
+  .cc.round { border-radius: 50%; }
+  .homebar { position: absolute; left: 500px; top: 806px; width: 180px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.8); }
+  .panel { flex: 0 1 420px; padding: 22px 26px; border-radius: 24px; background: rgba(22,24,30,.8); border: 1px solid rgba(255,255,255,.14); }
+  .panel h3 { margin: 4px 0 12px; font-size: 18px; color: var(--acc); }
+  .row { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 14px; }
+  .row label { width: 110px; }
+  .row input { flex: 1; accent-color: var(--acc); }
+  .row output { width: 52px; text-align: right; font-family: Consolas, monospace; color: var(--dim); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  button.on { background: var(--acc); color: #1A1408; border-color: var(--acc); }
+  .meter { font-family: Consolas, monospace; font-size: 14px; color: var(--dim); margin-top: 14px; line-height: 1.7; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); margin: 2px 0 6px; position: relative; }
+  .bar i { display: block; height: 8px; border-radius: 4px; background: var(--acc); width: 0; }
+  .bar b { position: absolute; top: -5px; width: 2px; height: 18px; background: #fff; }
+  .doc { max-width: 1000px; margin-top: 34px; line-height: 1.85; color: #DCD8CF; }
+  .doc h2 { color: var(--ink); font-size: 22px; margin-top: 30px; }
+  code { background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; font-family: Consolas, monospace; }
+  svg.trail { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>iPad 锁屏到主屏 · 一个手势，一个进度值</h1>
+  <p class="sub">在屏幕上往上推解锁（推一半松手会弹回去）；解锁后从右上角往下拉出控制中心，往上推或点空白处收起。</p>
+  <div class="stage">
+    <div class="pad" id="pad"><div class="screen" id="screen">
+      <div class="layer" id="back"><div id="wall"></div><div class="layer" id="home"></div></div>
+      <svg class="trail" id="trail" width="1180" height="820"></svg>
+      <div class="layer" id="lock">
+        <div class="layer" id="clockWrap"><div class="date">12月4日 星期五</div><div class="clock">07:05</div></div>
+        <div class="note"><div style="width:44px;height:44px;border-radius:11px;background:#5E5CE6"></div><div style="flex:1"><div style="font-weight:700;font-size:19px">画心人</div><div style="font-size:17px;opacity:.85">新视频：从锁屏到主屏的动画</div></div><div style="font-size:15px;opacity:.7">现在</div></div>
+        <div class="hint" id="hint">向上轻扫以解锁</div>
+      </div>
+      <div class="layer" id="ccl" style="pointer-events:none"></div>
+      <div class="homebar"></div>
+    </div></div>
+    <div class="panel">
+      <h3>调参面板</h3>
+      <div id="sliders"></div>
+      <div class="btns">
+        <button id="bLock">锁屏</button><button id="bDemo">自动演示</button><button id="bSlow">慢放 0.25×</button><button id="bTrail">图标轨迹</button><button id="bReset">恢复默认</button>
+      </div>
+      <div class="meter">
+        <div>p（解锁进度）<span id="tp">0.00</span>　v <span id="tv">0.00</span>/s</div><div class="bar"><i id="bp"></i><b id="thr"></b></div>
+        <div>q（控制中心）<span id="tq">0.00</span></div><div class="bar"><i id="bq"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc">
+    <h2>原理</h2>
+    <p>1. <b>一个进度值</b>：手指往上推的距离 ÷ 屏幕高度 = 进度 <code>p</code>（0 锁屏，1 主屏）。锁屏层的位移 <code>-p·H</code>、透明度 <code>1-p</code> 都从它算出来。</p>
+    <p>2. <b>视差</b>：大时钟的位移再乘一个小于 1 的系数（默认 0.6），走得比手指慢，前后就有了层次。</p>
+    <p>3. <b>松手</b>：推过阈值（1/3）或者往上甩得够快（速度阈值），就去 1，否则回 0。不管去哪，都用弹簧从当前值接着走，初速度 = 手指离开时的速度，所以不会顿一下。</p>
+    <p>4. <b>图标收拢</b>：每个图标先算出离屏幕中心的方向和距离，起点沿这个方向再往外推一段、放大一点；进度 0→1 时回到格子。按距离给延迟，外圈晚一拍，看起来是一圈一圈落回来的。</p>
+    <p>5. <b>控制中心</b>：下拉距离 = 进度 <code>q</code>；背景按 q 加模糊、压暗；控件按行号错开，用带回弹的曲线放大出来。面板是毛玻璃：模糊 + 稍微提亮 + 一圈细高光。</p>
+    <p>引擎在 <code>unlock.js</code>，不依赖任何库、不碰 DOM，只算数；这个页面负责把数画出来。</p>
+    <h2>作者</h2>
+    <p>画心人（simot0etf）· YeMotion。示意复刻，非苹果官方代码，参数是按画面调出来的。</p>
+  </div>
+</div>
+
+<script src="unlock.js"></script>
+<script>
+(function () {
+  'use strict';
+  var U = window.IPadUnlock, SW = 1180, SH = 820, CX = SW / 2, CY = SH / 2 - 40, R = Math.hypot(SW / 2, SH / 2);
+  var opts = U.assign(U.DEFAULTS, {});
+  var chU = new U.Channel(opts), chC = new U.Channel(opts);
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- build DOM ---------- */
+  $('wall').innerHTML = '<svg width="1180" height="820" viewBox="0 0 1180 820" style="position:absolute;left:0;top:0"><defs>' +
+    '<linearGradient id="w0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3D44"/><stop offset="1" stop-color="#15161A"/></linearGradient>' +
+    '<linearGradient id="w1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CDD4" stop-opacity=".9"/><stop offset="1" stop-color="#6E737C" stop-opacity=".5"/></linearGradient>' +
+    '<linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A8F99"/><stop offset="1" stop-color="#2A2C31"/></linearGradient></defs>' +
+    '<rect width="1180" height="820" fill="url(#w0)"/><path d="M-40 0 C 240 120, 300 420, 160 860 L -40 860 Z" fill="url(#w2)" opacity=".55"/>' +
+    '<path d="M120 -20 C 420 160, 520 520, 380 860 L 300 860 C 420 520, 330 200, 60 -20 Z" fill="url(#w1)" opacity=".75"/>' +
+    '<path d="M360 -20 C 700 220, 760 560, 640 860 L 560 860 C 680 560, 600 240, 300 -20 Z" fill="url(#w1)" opacity=".45"/>' +
+    '<path d="M700 -20 C 980 260, 1040 580, 960 860 L 900 860 C 980 580, 900 280, 640 -20 Z" fill="#DADDE3" opacity=".28"/>' +
+    '<path d="M980 -20 C 1180 200, 1220 520, 1200 860 L 1180 860 L 1180 -20 Z" fill="#0E0F12" opacity=".45"/></svg>';
+  var NAMES = ['时钟','天气','股市','查找','通讯录','电话','翻译','快捷指令','语音备忘录','提醒事项','放大器','钱包','播客','照片','日历','图书','计算器','健康','无边记','备忘录','提示','家庭','设置','商店','课堂','地图','剪辑','相机','文件','画心人'];
+  var COL = ['#F2F2F4','#4A90D9','#1C1C1E','#34C759','#8E8E93','#34C759','#2C2C2E','#5E5CE6','#1C1C1E','#F2F2F4','#1C1C1E','#1C1C1E','#8E5CD9','#F2F2F4','#F2F2F4','#FF9500','#3A3A3C','#F2F2F4','#0A84FF','#FFD60A','#FFCC00','#FF9F0A','#8E8E93','#0A84FF','#30B0C7','#64D2FF','#5E5CE6','#636366','#0A84FF','#1C1C1E'];
+  function glyph(i, c) {
+    var light = ['#F2F2F4', '#FFD60A', '#FFCC00'].indexOf(c) >= 0, fg = light ? 'rgba(28,28,30,.78)' : 'rgba(255,255,255,.92)', g = i % 4;
+    if (g === 0) return '<div style="width:31px;height:31px;border-radius:50%;border:4px solid ' + fg + '"></div>';
+    if (g === 1) return '<div style="width:28px;height:28px;border-radius:6px;background:' + fg + '"></div>';
+    if (g === 2) return '<div style="width:34px;height:7px;border-radius:4px;background:' + fg + ';box-shadow:0 12px 0 ' + fg + ',0 -12px 0 ' + fg + '"></div>';
+    return '<div style="width:27px;height:27px;border-radius:50%;background:' + fg + '"></div>';
+  }
+  var icons = NAMES.map(function (n, i) {
+    var ic = { x: 132 + (i % 6) * 170 - 37, y: 46 + Math.floor(i / 6) * 118, w: 74, h: 74 };
+    var el = document.createElement('div'); el.className = 'icon'; el.style.left = ic.x + 'px'; el.style.top = ic.y + 'px';
+    el.innerHTML = '<div class="tile" style="background:' + COL[i] + '">' + glyph(i, COL[i]) + '</div><div class="name">' + n + '</div>';
+    $('home').appendChild(el); ic.el = el; return ic;
+  });
+  var dock = document.createElement('div'); dock.className = 'dock'; $('home').appendChild(dock);
+  var dockIcons = ['#34C759','#0A84FF','#FF2D55','#0A84FF','#F2F2F4','#F2F2F4','#FFD60A','#5E5CE6'].map(function (c, i) {
+    var el = document.createElement('div'); el.className = 'icon'; el.style.left = (590 - 4 * 86 + i * 86 + 6) + 'px'; el.style.top = '712px';
+    el.innerHTML = '<div class="tile" style="width:62px;height:62px;border-radius:14px;background:' + c + '">' + glyph(i + 1, c) + '</div>';
+    $('home').appendChild(el); return el;
+  });
+  var CC = [[640,90,196,196,0],[852,90,196,196,0],[640,302,90,90,1,1,'#0A84FF'],[746,302,90,90,1,1],[852,302,90,196,1,0,null,.62],[958,302,90,196,1,0,null,.4],[640,408,90,90,2,1,'#FF453A'],[746,408,90,90,2,1]];
+  for (var r = 3; r <= 4; r++) for (var k = 0; k < 4; k++) CC.push([640 + k * 106, r === 3 ? 514 : 620, 90, 90, r, 1]);
+  var ccEls = CC.map(function (c, i) {
+    var el = document.createElement('div'); el.className = 'cc' + (c[5] ? ' round' : '');
+    el.style.cssText += 'left:' + c[0] + 'px;top:' + c[1] + 'px;width:' + c[2] + 'px;height:' + c[3] + 'px;' + (c[6] ? 'background:' + c[6] + ';' : '');
+    if (c[7] != null) el.innerHTML = '<div style="position:absolute;left:0;bottom:0;width:100%;height:' + c[7] * 100 + '%;background:rgba(255,255,255,.9)"></div>';
+    else if (i === 0) el.innerHTML = [[24,24,0],[100,24,1],[24,100,1],[100,100,1]].map(function (m) { return '<div style="position:absolute;left:' + m[0] + 'px;top:' + m[1] + 'px;width:72px;height:72px;border-radius:36px;background:' + (m[2] ? '#0A84FF' : 'rgba(255,255,255,.22)') + '"></div>'; }).join('');
+    else if (c[5]) el.innerHTML = '<div style="position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:' + (i % 2 ? '50%' : '8px') + ';background:rgba(255,255,255,.88)"></div>';
+    $('ccl').appendChild(el); return { el: el, row: c[4] };
+  });
+
+  /* ---------- sliders ---------- */
+  var SL = [['parallax', '视差系数', 0, 1, .01], ['spread', '散开距离', 0, 1, .01], ['scaleFrom', '起始放大', 1, 2, .01], ['delay', '错开延迟', 0, .8, .01],
+    ['duration', '弹簧时长 s', .2, 1.2, .01], ['bounce', '弹簧弹性', 0, .6, .01], ['threshold', '位置阈值', .1, .9, .01], ['flick', '速度阈值 /s', .3, 3, .05], ['ccStagger', '控件错开', 0, .2, .005], ['blur', '背景模糊 px', 0, 40, 1]];
+  SL.forEach(function (s) {
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<label>' + s[1] + '</label><input type="range" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + opts[s[0]] + '"><output>' + (+opts[s[0]]).toFixed(2) + '</output>';
+    var inp = row.querySelector('input'), out = row.querySelector('output');
+    inp.addEventListener('input', function () { opts[s[0]] = +inp.value; out.textContent = (+inp.value).toFixed(2); });
+    s.inp = inp; s.out = out; $('sliders').appendChild(row);
+  });
+  $('bReset').onclick = function () { SL.forEach(function (s) { opts[s[0]] = U.DEFAULTS[s[0]]; s.inp.value = opts[s[0]]; s.out.textContent = (+opts[s[0]]).toFixed(2); }); };
+
+  /* ---------- fit ---------- */
+  var scale = 1;
+  function fit() { var w = $('pad').clientWidth; scale = w / 1224; var sc = $('screen'); sc.style.transform = 'scale(' + scale + ')'; sc.style.left = 22 * scale + 'px'; sc.style.top = 22 * scale + 'px'; }
+  window.addEventListener('resize', fit); fit();
+
+  /* ---------- pointer ---------- */
+  var drag = null;
+  function local(e) { var b = $('pad').getBoundingClientRect(); return { x: (e.clientX - b.left) / scale - 22, y: (e.clientY - b.top) / scale - 22 }; }
+  $('pad').addEventListener('pointerdown', function (e) {
+    stopDemo(); var P = local(e); $('pad').setPointerCapture(e.pointerId);
+    if (chU.p > 0.5 && (chC.p > 0.5 || (P.x > SW - 300 && P.y < 160))) { drag = { ch: chC, y0: P.y, v0: chC.p, k: 1 / (SH * 0.7), moved: false }; }
+    else drag = { ch: chU, y0: P.y, v0: chU.p, k: -1 / SH, moved: false };
+    drag.ch.down();
+  });
+  $('pad').addEventListener('pointermove', function (e) { if (!drag) return; var P = local(e); if (Math.abs(P.y - drag.y0) > 4) drag.moved = true; drag.ch.move(drag.v0 + (P.y - drag.y0) * drag.k); });
+  function up() { if (!drag) return; if (!drag.moved && drag.ch === chC) { drag.ch.held = false; drag.ch.to(0); } else drag.ch.up(); drag = null; }
+  $('pad').addEventListener('pointerup', up); $('pad').addEventListener('pointercancel', up);
+  $('bLock').onclick = function () { stopDemo(); chC.to(0); chU.to(0); };
+
+  /* ---------- buttons ---------- */
+  var slow = false, trail = false;
+  $('bSlow').onclick = function () { slow = !slow; this.classList.toggle('on', slow); };
+  $('bTrail').onclick = function () { trail = !trail; this.classList.toggle('on', trail); };
+
+  /* ---------- auto demo (also #demo in the URL) ---------- */
+  var demoT = null, demoOn = false;
+  var SCRIPT = [[0, 'u', 0.38, 0.22], [1.6, 'c', 0.4, 0.22], [3.0, 'cto', 0], [3.8, 'uto', 0], [4.8, 'u', 0.22, 0.9], [6.4, 'u', 0.38, 0.2], [8.2, 'uto', 0]];
+  function runDemo() {
+    var t0 = performance.now(), i = 0;
+    demoT = setInterval(function () {
+      var t = (performance.now() - t0) / 1000 / (slow ? 4 : 1);
+      while (i < SCRIPT.length && t >= SCRIPT[i][0]) {
+        var s = SCRIPT[i], ch = s[1][0] === 'u' ? chU : chC;
+        if (s[1].length > 1) ch.to(s[2]);
+        else (function (ch, to, d, ts) { ch.down(); var a = ch.p; var st = performance.now(); var tm = setInterval(function () { var k = Math.min(1, (performance.now() - st) / 1000 / (slow ? 4 : 1) / d); ch.move(a + (to - a) * k); if (k >= 1) { clearInterval(tm); ch.up(); } }, 8); })(ch, s[2], s[3]);
+        i++;
+      }
+      if (t > 9.4) { t0 = performance.now(); i = 0; }
+    }, 16);
+  }
+  function stopDemo() { if (demoT) { clearInterval(demoT); demoT = null; } demoOn = false; $('bDemo').classList.remove('on'); }
+  $('bDemo').onclick = function () { if (demoOn) return stopDemo(); demoOn = true; this.classList.add('on'); runDemo(); };
+  if (location.hash === '#demo') { demoOn = true; $('bDemo').classList.add('on'); runDemo(); }
+
+  /* ---------- frame ---------- */
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000) / (slow ? 4 : 1); last = now;
+    chU.step(dt); chC.step(dt);
+    if (chU.p < 0.4 && chC.p > 0) chC.to(0);
+    var p = chU.p, q = Math.max(0, chC.p);
+    var L = U.lockLayer(p, SH, opts);
+    $('lock').style.transform = 'translateY(' + L.y + 'px)'; $('lock').style.opacity = L.opacity; $('lock').style.visibility = L.opacity <= 0.001 ? 'hidden' : 'visible';
+    $('clockWrap').style.transform = 'translateY(' + L.clockY + 'px)'; $('hint').style.opacity = L.hint;
+    icons.forEach(function (ic) { var P = U.iconPose(ic, p, CX, CY, R, opts); ic.el.style.transform = 'translate(' + P.dx + 'px,' + P.dy + 'px) scale(' + P.scale + ')'; ic.el.style.opacity = P.opacity; });
+    var D = U.dockPose(p, 90); dock.style.transform = 'translateY(' + D.dy + 'px)'; dock.style.opacity = D.opacity;
+    dockIcons.forEach(function (el) { el.style.transform = 'translateY(' + D.dy + 'px)'; el.style.opacity = D.opacity; });
+    var B = U.ccBackdrop(q, opts); $('back').style.filter = B.blur > 0.3 ? 'blur(' + B.blur + 'px) brightness(' + (1 - B.dim) + ')' : ''; $('back').style.transform = 'scale(' + B.scale + ')';
+    ccEls.forEach(function (c) { var I = U.ccItem(q, c.row, opts); c.el.style.transform = 'scale(' + I.scale + ')'; c.el.style.opacity = q > 0.002 ? I.opacity : 0; });
+    var svg = '';
+    if (trail) icons.forEach(function (ic) {
+      var mx = ic.x + 37, my = ic.y + 37, P0 = U.iconPose(ic, 0, CX, CY, R, opts), w = 74 * P0.scale;
+      svg += '<line x1="' + (mx + P0.dx) + '" y1="' + (my + P0.dy) + '" x2="' + mx + '" y2="' + my + '" stroke="rgba(242,181,68,.75)" stroke-width="2.5" stroke-dasharray="6 6"/>' +
+        '<rect x="' + (mx + P0.dx - w / 2) + '" y="' + (my + P0.dy - w / 2) + '" width="' + w + '" height="' + w + '" rx="' + w * .23 + '" fill="none" stroke="rgba(242,181,68,.6)" stroke-width="2"/>';
+    });
+    $('trail').innerHTML = svg;
+    $('tp').textContent = p.toFixed(2); $('tq').textContent = q.toFixed(2); $('tv').textContent = chU.s.v.toFixed(2);
+    $('bp').style.width = Math.max(0, Math.min(1, p)) * 100 + '%'; $('bq').style.width = Math.max(0, Math.min(1, q)) * 100 + '%'; $('thr').style.left = opts.threshold * 100 + '%';
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

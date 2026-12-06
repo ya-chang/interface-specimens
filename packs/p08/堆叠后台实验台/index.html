@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>堆叠后台实验台 · 一个数字 + 七条规则 · 画心人</title>
+<style>
+  :root { --acc: #F2B544; --ink: #F4F1EA; --dim: rgba(244,241,234,.6); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0B0B0D; color: var(--ink); font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header { padding: 28px 40px 8px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 2px; }
+  header p { margin: 8px 0 0; color: var(--dim); font-size: 15px; line-height: 1.7; }
+  main { display: flex; flex-wrap: wrap; gap: 40px; padding: 24px 40px 40px; align-items: flex-start; }
+  .wrap { width: 414px; height: 868px; flex: none; }
+  .phone { width: 414px; height: 868px; padding: 12px; border-radius: 62px; background: #111; box-shadow: 0 40px 100px rgba(0,0,0,.5), 0 0 0 2px rgba(255,255,255,.1); transform-origin: 0 0; }
+  .screen { position: relative; width: 390px; height: 844px; border-radius: 50px; overflow: hidden; background: #D7DBE0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .screen.dark { background: #141416; }
+  .wall i { position: absolute; border-radius: 50%; filter: blur(60px); }
+  .card { position: absolute; left: 0; top: 0; will-change: transform; }
+  .card .hd { position: absolute; left: 3px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #1F2227; white-space: nowrap; }
+  .dark .card .hd { color: #F2F2F4; }
+  .card .ic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+  .card .body { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; box-shadow: 0 16px 40px rgba(20,24,34,.28); }
+  .dark .card .body { box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 16px 40px rgba(0,0,0,.5); }
+  .card .shade { position: absolute; inset: 0; pointer-events: none; }
+  .app { position: absolute; inset: 0; padding: 46px 18px 18px; font-size: 13px; }
+  .app h3 { margin: 0 0 14px; font-size: 24px; }
+  .app .ln { height: 10px; border-radius: 5px; margin: 12px 0; opacity: .55; }
+  .app .blk { border-radius: 14px; margin: 10px 0; }
+  .half { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; display: none; z-index: 5000; }
+  .half.on { display: block; }
+  .half b { position: absolute; bottom: 60px; width: 100%; text-align: center; font: 700 34px -apple-system, sans-serif; color: var(--acc); }
+  .open { position: absolute; inset: 0; border-radius: 50px; overflow: hidden; pointer-events: none; z-index: 6000; }
+  .hint { position: absolute; left: 128px; top: 831px; width: 134px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.7); z-index: 9999; }
+  .panel { width: 440px; padding: 26px 30px; border-radius: 28px; background: rgba(22,24,30,.78); border: 1px solid rgba(255,255,255,.14); }
+  .panel h2 { margin: 0 0 10px; font-size: 20px; }
+  .panel h4 { margin: 18px 0 4px; font-size: 13px; color: var(--acc); letter-spacing: 2px; }
+  .ctl { display: grid; grid-template-columns: 120px 1fr 64px; gap: 12px; align-items: center; margin: 10px 0; font-size: 14px; }
+  .ctl output { text-align: right; color: var(--dim); font-family: Consolas, monospace; }
+  input[type=range] { width: 100%; accent-color: #F2B544; }
+  .seg { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .seg button { margin: 0; background: rgba(255,255,255,.1); color: var(--ink); }
+  .seg button.on { background: var(--acc); color: #1A1408; }
+  button { padding: 8px 16px; border-radius: 12px; border: 0; background: var(--acc); color: #1A1408; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .readout { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12); font-family: Consolas, monospace; font-size: 14px; line-height: 1.8; color: var(--dim); white-space: pre; }
+  .tips { max-width: 420px; color: var(--dim); font-size: 14px; line-height: 1.85; }
+  .tips b { color: var(--ink); }
+  .tips code { color: var(--acc); }
+  footer { padding: 18px 40px 40px; color: var(--dim); font-size: 14px; line-height: 1.9; border-top: 1px solid rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<header>
+  <h1>堆叠后台实验台</h1>
+  <p>左右拖动翻卡片；往上划删除；点一下打开，再点一下回到后台。动画没停的时候也可以直接按住、划、删。右边每个参数都能调，横排和堆叠一键切换对比。</p>
+</header>
+<main>
+  <div class="wrap" id="wrap"><div class="phone" id="phone"><div class="screen" id="screen">
+    <div class="wall" id="wall"><i style="left:30px;top:40px;width:280px;height:380px;background:rgba(246,238,224,.9)"></i><i style="left:170px;top:470px;width:260px;height:360px;background:rgba(176,186,194,.8)"></i></div>
+    <div id="cards"></div>
+    <div class="half" id="hl" style="left:0;background:rgba(242,181,68,.14);border-right:2px solid var(--acc)"><b>×2</b></div>
+    <div class="half" id="hr" style="left:50%"><b style="color:#fff">×1</b></div>
+    <div class="open" id="open"></div>
+    <div class="hint"></div>
+  </div></div></div>
+
+  <div class="panel">
+    <h2>参数</h2>
+    <div class="seg" id="mode"><button data-v="stack" class="on">堆叠</button><button data-v="flat">横排</button></div>
+    <div class="seg"><button id="dark">深色模式 ○</button><button id="fix">深色下：压灰</button><button id="icon">远处图标：模糊</button></div>
+    <h4>① 位置</h4>
+    <div class="ctl"><span>中心间距</span><input id="spacing" type="range" min="0.15" max="0.8" step="0.01"><output></output></div>
+    <div class="ctl"><span>收紧系数 q</span><input id="q" type="range" min="0.3" max="0.95" step="0.01"><output></output></div>
+    <div class="ctl"><span>右边间距</span><input id="right" type="range" min="0.6" max="1.4" step="0.01"><output></output></div>
+    <h4>② 层级</h4>
+    <div class="ctl"><span>每层缩小</span><input id="scaleStep" type="range" min="0" max="0.12" step="0.005"><output></output></div>
+    <div class="ctl"><span>每层压暗</span><input id="dimStep" type="range" min="0" max="0.3" step="0.01"><output></output></div>
+    <div class="ctl"><span>每层压灰</span><input id="greyStep" type="range" min="0" max="0.2" step="0.01"><output></output></div>
+    <div class="ctl"><span>每层变透明</span><input id="fade" type="range" min="0" max="0.3" step="0.01"><output></output></div>
+    <h4>③ 图标和名字</h4>
+    <div class="ctl"><span>每层模糊 px</span><input id="blurStep" type="range" min="0" max="10" step="0.1"><output></output></div>
+    <div class="ctl"><span>名字淡出</span><input id="labelFade" type="range" min="0" max="4" step="0.1"><output></output></div>
+    <h4>④ 手感 <label style="color:var(--dim);letter-spacing:0;font-weight:400"><input type="checkbox" id="halves"> 显示左右分区</label></h4>
+    <div class="ctl"><span>左半屏灵敏度</span><input id="sensL" type="range" min="0.5" max="4" step="0.1"><output></output></div>
+    <div class="ctl"><span>右半屏灵敏度</span><input id="sensR" type="range" min="0.5" max="4" step="0.1"><output></output></div>
+    <h4>⑤ 松手 · ⑦ 删除</h4>
+    <div class="ctl"><span>投影时间 s</span><input id="projection" type="range" min="0" max="0.6" step="0.01"><output></output></div>
+    <div class="ctl"><span>弹簧时长 s</span><input id="duration" type="range" min="0.15" max="1.5" step="0.01"><output></output></div>
+    <div class="ctl"><span>回弹</span><input id="bounce" type="range" min="0" max="0.7" step="0.01"><output></output></div>
+    <div class="ctl"><span>补位错开 s</span><input id="stagger" type="range" min="0" max="0.2" step="0.005"><output></output></div>
+    <div class="seg"><button id="reset">卡片复原</button><button id="demoBtn">自动演示</button><button id="def">默认参数</button></div>
+    <div class="readout" id="read"></div>
+  </div>
+
+  <div class="tips">
+    <p><b>① 一个数字</b>：整个后台只有滚动进度 <code>p</code>。第 i 张卡片 <code>d = i − p</code>，位置、缩放、压暗、透明、模糊、名字全由 d 算出来。</p>
+    <p><b>② 位置</b>：中心右边间距大（几乎完整露出），往左每一层间距乘 <code>q</code>，越堆越密，只剩一条边。同一块屏幕，堆叠能看到 4 张，横排只有 3 张。</p>
+    <p><b>③ 层级</b>：每退一层缩小一点、压暗一点；深色模式改成压灰，不然黑叠黑糊成一片（切到「深色下：压暗」对比）。</p>
+    <p><b>④ 图标和名字</b>：名字只给中间那张；远处图标用模糊，不用透明度（切到「透明度」看重影）。</p>
+    <p><b>⑤ 手感</b>：左半屏 1px 手指 = 右半屏的 2 倍进度。从左边滑到中线翻 2 张，从中线滑到右边翻 1 张。</p>
+    <p><b>⑥ 松手</b>：<code>target = round(p + v × 投影时间)</code>，再用弹簧（初速度 = 手速）吸过去，带一点超出回弹。</p>
+    <p><b>⑦ 打断 + 删除</b>：按下就从当前的 p、v 接着算，不等动画；上划删除，后面的卡片按顺序错开补位。</p>
+  </div>
+</main>
+<footer>
+  引擎 <code>stack.js</code> 只算数、不碰 DOM，可以搬到 React / Vue / Canvas / 小程序里用。打开 <code>index.html#demo</code> 会自动循环演示。<br>
+  作者：画心人（simot0etf）· YeMotion · MIT 许可，转载或二次分发请注明出处。
+</footer>
+<script src="stack.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.StackSwitcher, $ = function (id) { return document.getElementById(id); };
+  var W = 390, H = 844, VIEW = {W: W, H: H, cw: 266, ch: 576, cx: 214, cy: 444};
+  var APPS = [
+    ['备忘录', '#F2B544', '记', 'notes'], ['音乐', '#2B2D31', '乐', 'music'], ['地图', '#5FA46B', '图', 'map'], ['天气', '#E89A3C', '晴', 'weather'],
+    ['计算器', '#3A3B3F', '算', 'calc'], ['相册', '#C9B79C', '相', 'photos'], ['信息', '#4CB862', '信', 'chat'], ['设置', '#8E9198', '设', 'settings'], ['时钟', '#111214', '钟', 'clock'],
+  ];
+  var N = APPS.length, sw, opts = {}, dark = false;
+  function appHTML(a, dk) {
+    var bg = dk ? '#1C1C1E' : '#fff', ink = dk ? '#F2F2F4' : '#1F2227', row = dk ? '#2C2C2E' : '#EEF0F2', k = a[3], h = '';
+    var ln = function (w, c) { return '<div class="ln" style="width:' + w + '%;background:' + (c || ink) + '"></div>'; };
+    if (k === 'calc' || k === 'clock') { bg = '#0C0C0D'; ink = '#fff'; }
+    if (k === 'notes') h = '<h3>备忘录</h3>' + ln(80) + ln(60) + ln(90) + ln(50) + ln(75) + ln(65);
+    if (k === 'music') h = '<div class="blk" style="height:200px;background:#2B2D31;display:grid;place-items:center"><div style="width:90px;height:90px;border-radius:50%;background:#E8A84A"></div></div><h3>夜航星</h3>' + ln(40) + '<div class="blk" style="height:6px;background:' + row + '"></div>';
+    if (k === 'map') { bg = dk ? '#23262A' : '#EAE7DD'; h = '<div class="blk" style="height:16px;background:' + (dk ? '#3B3F45' : '#fff') + ';transform:rotate(-15deg);margin-top:90px"></div><div class="blk" style="height:110px;width:120px;margin-left:150px;background:' + (dk ? '#2F4A36' : '#BFD9B4') + '"></div><div class="blk" style="height:60px;background:' + bg + ';box-shadow:0 4px 12px rgba(0,0,0,.15);margin-top:180px;padding:12px;color:' + ink + '"><b>到公司 · 18 分钟</b></div>'; }
+    if (k === 'weather') { bg = dk ? '#1E2428' : '#DDE5E3'; h = '<div style="text-align:center;font-size:80px;font-weight:200;color:' + ink + '">21°</div><div class="blk" style="height:100px;background:rgba(255,255,255,' + (dk ? .08 : .55) + ')"></div><div class="blk" style="height:140px;background:rgba(255,255,255,' + (dk ? .08 : .55) + ')"></div>'; }
+    if (k === 'calc') { h = '<div style="text-align:right;font-size:54px;font-weight:300;margin:110px 0 16px">27,474</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">'; for (var i = 0; i < 16; i++) h += '<div style="aspect-ratio:1;border-radius:50%;background:' + (i % 4 === 3 ? '#F09A37' : i < 4 ? '#A5A5A7' : '#333336') + '"></div>'; h += '</div>'; }
+    if (k === 'photos') { h = '<h3>相册</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 -14px">'; for (var j = 0; j < 15; j++) h += '<div style="aspect-ratio:1;background:' + ['#C9B79C', '#9FB4A6', '#D9C6A5', '#7F8C8D', '#E3D5C1', '#A7A29A', '#B8C4BB', '#D8B48A', '#8F9A92'][(j * 7) % 9] + '"></div>'; h += '</div>'; }
+    if (k === 'chat') { h = '<h3 style="text-align:center;font-size:17px">粉丝群</h3>'; [[0, 60], [1, 50], [0, 70], [1, 40], [0, 62], [1, 66]].forEach(function (m) { h += '<div class="blk" style="height:40px;width:' + m[1] + '%;margin-left:' + (m[0] ? 100 - m[1] : 0) + '%;background:' + (m[0] ? '#4CB862' : row) + '"></div>'; }); }
+    if (k === 'settings') { bg = dk ? '#000' : '#F2F2F6'; h = '<h3>设置</h3><div class="blk" style="height:190px;background:' + (dk ? '#1C1C1E' : '#fff') + '"></div><div class="blk" style="height:190px;background:' + (dk ? '#1C1C1E' : '#fff') + '"></div>'; }
+    if (k === 'clock') { h = '<h3>闹钟</h3>'; ['06:30', '07:30', '08:10', '22:00'].forEach(function (t, i) { h += '<div style="font-size:50px;font-weight:200;color:' + (i < 2 ? '#fff' : '#636366') + ';border-bottom:1px solid #333;padding:8px 0">' + t + '</div>'; }); }
+    return '<div class="app" style="background:' + bg + ';color:' + ink + '">' + h + '</div>';
+  }
+  var els = [];
+  function build() {
+    var box = $('cards'); box.innerHTML = ''; els = [];
+    for (var i = 0; i < N; i++) {
+      var a = APPS[i], d = document.createElement('div');
+      d.className = 'card';
+      d.style.width = VIEW.cw + 'px'; d.style.height = VIEW.ch + 'px';
+      d.innerHTML = '<div class="hd" style="top:-46px"><div class="ic" style="background:' + a[1] + '">' + a[2] + '</div><span>' + a[0] + '</span></div><div class="body">' + appHTML(a, dark) + '<div class="shade"></div></div>';
+      box.appendChild(d); els.push(d);
+    }
+  }
+  function newSwitcher() { sw = new S.Switcher(N, VIEW, opts); opened = -1; }
+
+  // controls
+  var KEYS = ['spacing', 'q', 'right', 'scaleStep', 'dimStep', 'greyStep', 'fade', 'blurStep', 'labelFade', 'sensL', 'sensR', 'projection', 'duration', 'bounce', 'stagger'];
+  function setDefaults() {
+    opts = Object.assign({}, S.DEFAULTS); dark = false;
+    KEYS.forEach(function (k) { $(k).value = opts[k]; });
+    syncButtons(); sync();
+  }
+  function sync() {
+    KEYS.forEach(function (k) { var v = parseFloat($(k).value); opts[k] = v; $(k).nextElementSibling.textContent = v.toFixed(v < 1 && k !== 'blurStep' ? 3 : 1); });
+    opts.dark = dark; if (sw) sw.setOpts(opts);
+  }
+  KEYS.forEach(function (k) { $(k).addEventListener('input', sync); });
+  function syncButtons() {
+    [].forEach.call($('mode').children, function (b) { b.classList.toggle('on', b.dataset.v === (opts.mode || 'stack')); });
+    $('dark').textContent = dark ? '深色模式 ●' : '深色模式 ○'; $('dark').classList.toggle('on', dark);
+    $('fix').textContent = '深色下：' + (opts.darkFix === 'dim' ? '压暗' : '压灰');
+    $('icon').textContent = '远处图标：' + ({blur: '模糊', alpha: '透明度', none: '不变'})[opts.icon];
+    $('screen').classList.toggle('dark', dark);
+  }
+  [].forEach.call($('mode').children, function (b) { b.onclick = function () { opts.mode = b.dataset.v; sw.setOpts(opts); syncButtons(); }; });
+  $('dark').onclick = function () { dark = !dark; opts.dark = dark; sw.setOpts(opts); build(); syncButtons(); };
+  $('fix').onclick = function () { opts.darkFix = opts.darkFix === 'dim' ? 'grey' : 'dim'; sw.setOpts(opts); syncButtons(); };
+  $('icon').onclick = function () { opts.icon = ({blur: 'alpha', alpha: 'none', none: 'blur'})[opts.icon]; sw.setOpts(opts); syncButtons(); };
+  $('halves').onchange = function () { $('hl').classList.toggle('on', this.checked); $('hr').classList.toggle('on', this.checked); };
+  $('reset').onclick = function () { demo = false; newSwitcher(); };
+  $('def').onclick = function () { setDefaults(); build(); newSwitcher(); };
+  $('demoBtn').onclick = function () { demo = !demo; t0 = performance.now(); if (!demo) newSwitcher(); };
+
+  // pointer
+  var screen = $('screen'), last = 0, opened = -1, openT = 0;
+  function pos(e) { var r = screen.getBoundingClientRect(), k = r.width / W; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  screen.addEventListener('pointerdown', function (e) {
+    demo = false;
+    if (opened >= 0) { opened = -1; return; }
+    screen.setPointerCapture(e.pointerId); var p = pos(e); last = performance.now(); sw.down(p[0], p[1]);
+  });
+  screen.addEventListener('pointermove', function (e) { if (!sw.drag) return; var p = pos(e), now = performance.now(); sw.move(p[0], p[1], Math.max(0.004, (now - last) / 1000)); last = now; });
+  function up() { if (!sw.drag) return; var n = sw.taps.length; sw.up(); if (sw.taps.length > n) { opened = sw.taps[n].id; openT = 0; } }
+  screen.addEventListener('pointerup', up); screen.addEventListener('pointercancel', up);
+
+  // draw
+  function draw(dt) {
+    var ls = sw.list(), vis = {};
+    ls.forEach(function (L) {
+      var d = els[L.id]; vis[L.id] = 1;
+      d.style.transform = 'translate(' + (L.x - VIEW.cw / 2) + 'px,' + (L.y - VIEW.ch / 2) + 'px) scale(' + L.s + ')';
+      d.style.zIndex = L.z; d.style.opacity = L.alpha; d.style.display = '';
+      d.querySelector('.shade').style.background = L.tint === 'grey' ? 'rgba(150,150,158,' + L.shade + ')' : 'rgba(0,0,0,' + L.shade + ')';
+      d.querySelector('.ic').style.filter = L.iconBlur > 0.05 ? 'blur(' + L.iconBlur.toFixed(2) + 'px)' : '';
+      d.querySelector('.ic').style.opacity = L.iconAlpha; d.querySelector('.hd span').style.opacity = L.label;
+    });
+    els.forEach(function (d, i) { if (!vis[i]) d.style.display = 'none'; });
+    // tap → open: the tapped card grows to full screen
+    var o = $('open');
+    if (opened >= 0) {
+      openT = Math.min(1, openT + dt / 0.35); var e = 1 - Math.pow(1 - openT, 3), L = ls.filter(function (x) { return x.id === opened; })[0];
+      if (!o.firstChild || o.dataset.id != opened) { o.innerHTML = appHTML(APPS[opened], dark); o.dataset.id = opened; }
+      var sx = L ? L.x : W / 2, sy = L ? L.y : H / 2, s0 = L ? (VIEW.cw * L.s) / W : 0.6;
+      o.style.display = ''; o.style.transform = 'translate(' + (sx - W / 2) * (1 - e) + 'px,' + (sy - H / 2) * (1 - e) + 'px) scale(' + (s0 + (1 - s0) * e) + ')';
+      o.style.borderRadius = (30 / s0 * (1 - e) + 50 * e) + 'px';
+    } else { o.style.display = 'none'; o.dataset.id = ''; }
+    var g = sw.log[sw.log.length - 1];
+    $('read').textContent =
+      '进度 p     ' + sw.p.x.toFixed(2) + '\n' +
+      '速度 v     ' + (sw.drag ? sw.vel : sw.p.v).toFixed(2) + ' 张/秒\n' +
+      '剩余卡片   ' + sw.live().length + '\n' +
+      '上次松手   ' + (g ? 'v ' + g.v.toFixed(1) + ' → 停在第 ' + g.target + ' 张' : '—') + '\n' +
+      '状态       ' + (sw.drag ? '按住（接管 p、v）' : Math.abs(sw.p.v) > 0.02 ? '弹簧中（随时可打断）' : '静止');
+  }
+  var prev = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    if (demo) runDemo(); else sw.step(dt);
+    draw(dt); requestAnimationFrame(frame);
+  }
+
+  // #demo：脚本回放（左右甩、上滑删除、动画中按住），循环
+  var demo = location.hash === '#demo', t0 = performance.now();
+  var SCRIPT = [].concat(
+    S.drag(0.4, 0.62, 40, 440, 260, 440), S.drag(1.6, 1.85, 330, 440, 90, 440),
+    S.drag(2.6, 2.9, 214, 440, 214, 120), S.drag(3.8, 4.0, 40, 440, 300, 440),
+    [{t: 4.25, type: 'down', x: 200, y: 440}, {t: 4.7, type: 'up'}], S.drag(5.4, 5.65, 330, 440, 60, 440));
+  function runDemo() { var t = ((performance.now() - t0) / 1000) % 7; sw = S.simulate(N, VIEW, opts, SCRIPT, t, 60); }
+
+  function fit() { var k = Math.min(1, (innerHeight - 140) / 868, (innerWidth - 80) / 414); $('phone').style.transform = 'scale(' + k + ')'; $('wrap').style.width = 414 * k + 'px'; $('wrap').style.height = 868 * k + 'px'; }
+  addEventListener('resize', fit); fit();
+  setDefaults(); build(); newSwitcher();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

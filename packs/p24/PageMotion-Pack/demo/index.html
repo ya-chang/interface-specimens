@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>PageMotion Pack · 8 个页面级交互动效 — 画心人</title>
+<style>
+/* PageMotion Pack v1.0 — 画心人 · MIT. 原生 HTML + CSS + JS，不依赖任何库，双击即可打开。 */
+:root{--bg:#0d0f13;--panel:#161920;--line:#262b35;--ink:#f3f5f9;--ink2:#a2aaba;--ink3:#5d6677;
+  --app:#f5f6f8;--aink:#1a1e26;--aink2:#7a8291;--aline:#e4e7ec;--blue:#3d7bff;--red:#ff4d5e;--green:#2fc27a;
+  --sw:340px;--sh:660px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{max-width:1560px;margin:0 auto;padding:40px 28px 8px}
+header h1{margin:0;font-size:34px}header p{color:var(--ink2);margin:8px 0 0;line-height:1.6}
+.grid{max-width:1560px;margin:0 auto;padding:20px 28px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:28px}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:20px 20px 22px;display:flex;flex-direction:column;align-items:center}
+.cell h2{align-self:flex-start;margin:0 0 4px;font-size:21px;display:flex;gap:10px;align-items:baseline}
+.cell h2 b{font-size:26px;font-family:ui-monospace,Consolas,monospace}
+.cell .hint{align-self:flex-start;color:var(--ink2);font-size:13.5px;margin:0 0 14px;line-height:1.5}
+.cell .reset{margin-top:14px;background:none;border:1px solid var(--line);color:var(--ink2);border-radius:20px;padding:7px 18px;cursor:pointer;font-size:13px}
+.phone{position:relative;width:calc(var(--sw) + 20px);height:calc(var(--sh) + 20px);border-radius:52px;background:#1a1d24;box-shadow:0 0 0 2px #2e333e,0 30px 60px rgba(0,0,0,.45);padding:10px}
+.scr{position:relative;width:var(--sw);height:var(--sh);border-radius:44px;overflow:hidden;background:var(--app);color:var(--aink);user-select:none;-webkit-user-select:none;touch-action:none}
+.scr .ttl{position:absolute;left:22px;top:46px;font-size:30px;font-weight:800;z-index:3}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.row{display:flex;gap:14px;align-items:center;padding:14px 18px;background:#fff;border-bottom:1px solid var(--aline)}
+.row .t{font-weight:700;font-size:15.5px}.row .s{color:var(--aink2);font-size:13px;margin-top:3px}
+.contact{max-width:1560px;margin:0 auto 60px;padding:24px 28px;color:var(--ink2);line-height:1.8;border-top:1px solid var(--line)}
+.contact b{color:var(--ink)}
+
+/* 01 card stack */
+#s1 .card{position:absolute;left:30px;top:110px;width:280px;height:390px;border-radius:24px;color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;
+  box-shadow:0 12px 30px rgba(20,24,34,.18);transform-origin:50% 85%;cursor:grab;will-change:transform}
+#s1 .card h3{margin:0;font-size:26px}#s1 .card span{opacity:.85;font-size:14px;margin-top:4px}
+#s1 .stamp{position:absolute;top:22px;padding:4px 12px;border-radius:10px;font:900 22px/1.1 system-ui;background:rgba(255,255,255,.9);opacity:0}
+#s1 .like{left:20px;color:var(--green);border:3px solid var(--green);transform:rotate(-12deg)}
+#s1 .nope{right:20px;color:var(--red);border:3px solid var(--red);transform:rotate(12deg)}
+
+/* 02 pull to refresh */
+#s2 .head{position:absolute;left:0;top:0;width:100%;height:96px;background:var(--app);z-index:2}
+#s2 .ico{position:absolute;left:50%;top:96px;width:30px;height:30px;margin-left:-15px;z-index:1}
+#s2 .list{position:absolute;left:0;top:96px;width:100%;background:#fff;will-change:transform}
+#s2 .spin{animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 03 large title */
+#s3 .scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}#s3 .scroll::-webkit-scrollbar{display:none}
+#s3 .nav{position:absolute;left:0;top:0;width:100%;height:84px;z-index:4;pointer-events:none}
+#s3 .big{position:absolute;z-index:5;font-weight:800;white-space:nowrap;pointer-events:none;transform-origin:0 50%}
+#s3 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 30px}
+#s3 .tile{height:170px;border-radius:18px;position:relative;overflow:hidden}
+#s3 .tile:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:rgba(255,255,255,.92)}
+
+/* 04 skeleton */
+#s4 .sk{position:absolute;border-radius:10px;background:#e8ebf0 linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.85) 50%,rgba(255,255,255,0) 70%) no-repeat;
+  background-size:var(--sw) 100%;animation:shimmer 1.3s linear infinite;transition:opacity .45s ease}
+@keyframes shimmer{from{background-position-x:calc(var(--x) * -1px - var(--sw))}to{background-position-x:calc(var(--x) * -1px + var(--sw))}}
+#s4 .real{position:absolute;inset:0;opacity:0;transition:opacity .45s ease}
+
+/* 05 floating label */
+#s5 form{position:absolute;left:24px;right:24px;top:150px}
+#s5 .field{position:relative;margin-bottom:30px}
+#s5 input{width:100%;height:58px;border-radius:14px;border:2px solid #cdd2da;padding:16px 16px 0;font-size:17px;outline:none;background:#fff;color:var(--aink);transition:border-color .2s}
+#s5 label{position:absolute;left:14px;top:29px;transform:translateY(-50%);padding:0 6px;background:#fff;color:var(--aink2);font-size:17px;pointer-events:none;
+  transition:top .32s cubic-bezier(.34,1.56,.64,1),font-size .32s cubic-bezier(.34,1.56,.64,1),color .2s}
+#s5 input:focus{border-color:var(--blue)}
+#s5 input:focus+label,#s5 input:not(:placeholder-shown)+label{top:0;font-size:12.5px;color:var(--blue)}
+#s5 .err input{border-color:var(--red)}#s5 .err label{color:var(--red)!important}
+#s5 .msg{position:absolute;left:6px;top:64px;color:var(--red);font-size:13px;opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .3s cubic-bezier(.2,.9,.3,1.2)}
+#s5 .err .msg{opacity:1;transform:none}
+#s5 .shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-12px)}35%{transform:translateX(10px)}55%{transform:translateX(-7px)}75%{transform:translateX(4px)}}
+#s5 button{width:100%;height:56px;border:0;border-radius:28px;background:var(--aink);color:#fff;font-size:17px;font-weight:800;cursor:pointer;transition:transform .12s}
+#s5 button:active{transform:scale(.97)}
+
+/* 06 drag reorder */
+#s6 .item{position:absolute;left:14px;right:14px;height:62px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;font-size:15.5px;
+  box-shadow:0 2px 8px rgba(20,24,34,.06);will-change:transform;touch-action:none}
+#s6 .item i{width:22px;height:22px;border-radius:50%;border:3px solid;flex:none}
+#s6 .item em{margin-left:auto;color:#b4bbc7;font-style:normal;font-size:20px;letter-spacing:-2px}
+
+/* 07 swipe delete */
+#s7 .wrap{position:relative;overflow:hidden;transition:height .32s cubic-bezier(.2,.9,.3,1)}
+#s7 .bgdel{position:absolute;inset:0;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:26px;font-weight:800}
+#s7 .row{position:relative;will-change:transform;touch-action:pan-y}
+#s7 .toast{position:absolute;left:14px;right:14px;bottom:18px;height:58px;border-radius:16px;background:#1e232d;color:#fff;display:flex;align-items:center;padding:0 18px;
+  transform:translateY(120px);transition:transform .38s cubic-bezier(.34,1.4,.64,1);overflow:hidden;z-index:5}
+#s7 .toast.on{transform:none}#s7 .toast button{margin-left:auto;background:none;border:0;color:#7fb0ff;font-weight:800;font-size:16px;cursor:pointer}
+#s7 .toast .bar{position:absolute;left:0;bottom:0;height:3px;background:#7fb0ff;width:100%}
+
+/* 08 edge swipe back */
+#s8 .page{position:absolute;inset:0;will-change:transform}
+#s8 .prev{background:var(--app)}#s8 .dim{position:absolute;inset:0;background:#000;pointer-events:none}
+#s8 .cur{background:#fff;box-shadow:-10px 0 26px rgba(0,0,0,.22)}
+#s8 .hero{height:280px;background:linear-gradient(175deg,#7fb2ff,#3e6fd6 50%,#1b2f66)}
+#s8 .edge{position:absolute;left:0;top:0;bottom:0;width:36px;z-index:6;cursor:ew-resize;background:linear-gradient(90deg,rgba(61,123,255,.18),transparent)}
+#s8 .open{position:absolute;left:20px;right:20px;bottom:24px;height:52px;border:0;border-radius:26px;background:var(--aink);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>PageMotion Pack · 8 个页面级交互动效</h1>
+  <p>配套视频《8 个让 App 和小程序立刻有手感的交互动效》（画心人 · AVF-BTN-008）。用鼠标或手指直接操作每一台手机；每个动效的参数写在代码注释里，提示词见 <code>AI提示词.md</code>。</p>
+</header>
+
+<div class="grid">
+  <section class="cell"><h2><b style="color:#ff8a5b">01</b>卡片堆叠甩动</h2><p class="hint">拖动最上面的卡片：轻轻拖会弹回，用力甩会飞出去，下一张从 0.95 放大补位。</p>
+    <div class="phone"><div class="scr" id="s1"><div class="ttl">发现</div></div></div><button class="reset" data-r="1">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#47c1f5">02</b>弹性下拉刷新</h2><p class="hint">在列表上按住往下拉：越拉越费劲，图标跟着转；超过阈值松手开始刷新。</p>
+    <div class="phone"><div class="scr" id="s2"><div class="head"><div class="ttl">消息</div></div><svg class="ico" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" fill="none" stroke="#3d7bff" stroke-width="2.4" stroke-linecap="round"/></svg><div class="list"></div></div></div><button class="reset" data-r="2">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#b08cff">03</b>大标题滚动收缩</h2><p class="hint">上下滚动：大标题连续缩小、收进导航栏，导航栏从透明变成毛玻璃。</p>
+    <div class="phone"><div class="scr" id="s3"><div class="nav"></div><div class="big">旅行灵感</div><div class="scroll"><div style="height:150px"></div><div class="tiles"></div></div></div></div><button class="reset" data-r="3">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#4fddb0">04</b>骨架屏扫光渐显</h2><p class="hint">点「重新加载」：先出同布局骨架和扫光，数据到了内容交叉淡入，布局一像素都不跳。</p>
+    <div class="phone"><div class="scr" id="s4" style="background:#fff"><div class="ttl">今日推荐</div></div></div><button class="reset" data-r="4">重新加载</button></section>
+
+  <section class="cell"><h2><b style="color:#ffc24b">05</b>浮动标签与错误抖动</h2><p class="hint">点进输入框看标签上浮；随便输入一个不合法的邮箱，点登录看抖动和红框。</p>
+    <div class="phone"><div class="scr" id="s5" style="background:#fff;touch-action:auto"><div class="ttl" style="top:60px">欢迎回来</div>
+      <form novalidate><div class="field" id="f-mail"><input id="mail" placeholder=" " autocomplete="off"><label for="mail">邮箱</label><div class="msg">邮箱格式不正确，请检查 @ 后面的部分</div></div>
+      <div class="field" id="f-pwd"><input id="pwd" type="password" placeholder=" "><label for="pwd">密码</label><div class="msg">密码至少 6 位</div></div><button type="submit">登录</button></form></div></div><button class="reset" data-r="5">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#6f9bff">06</b>拖拽排序</h2><p class="hint">长按任意一项约 0.35 秒，它会浮起放大；拖动时其他条目用弹簧让位，松手吸附。</p>
+    <div class="phone"><div class="scr" id="s6"><div class="ttl">今天要做</div></div></div><button class="reset" data-r="6">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#ff5c6c">07</b>滑动删除加撤销</h2><p class="hint">把任意一行往左滑过一半自动删除；5 秒内点「撤销」可以找回。</p>
+    <div class="phone"><div class="scr" id="s7" style="background:#fff"><div class="ttl">收件箱</div><div class="list" style="position:absolute;left:0;right:0;top:100px"></div>
+      <div class="toast"><span>已删除 1 封邮件</span><button>撤销</button><div class="bar"></div></div></div></div><button class="reset" data-r="7">重置</button></section>
+
+  <section class="cell"><h2><b style="color:#f59ac8">08</b>侧滑返回视差</h2><p class="hint">从屏幕最左边（蓝色细条）往右拖：没过一半松手会弹回，过半或甩得快就完成返回。</p>
+    <div class="phone"><div class="scr" id="s8"></div></div><button class="reset" data-r="8">重置</button></section>
+</div>
+
+<div class="contact">
+  <b>作者：画心人（simot0etf）</b><br>
+  本包配套视频《8 个让 App 和小程序立刻有手感的交互动效》（AVF-BTN-008）。代码 MIT 许可，个人和商业项目都可以用。<br>
+  用法问题、定制需求，欢迎联系。
+</div>
+
+<script>
+/* PageMotion Pack v1.0 — 画心人（simot0etf）· MIT */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const SW = 340, SH = 660;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---- 一个最小的弹簧（stiffness k / damping c），统一用 requestAnimationFrame 驱动 ---- */
+class Spring {
+  constructor(x = 0, k = 260, c = 24) { this.x = x; this.v = 0; this.t = x; this.k = k; this.c = c; }
+  to(t, v) { this.t = t; if (v !== undefined) this.v = v; return this; }
+  set(x) { this.x = this.t = x; this.v = 0; return this; }
+  step(dt) { const f = -this.k * (this.x - this.t) - this.c * this.v; this.v += f * dt; this.x += this.v * dt; }
+  get idle() { return Math.abs(this.x - this.t) < 0.05 && Math.abs(this.v) < 0.05; }
+}
+const ticks = new Set();
+let last = performance.now();
+(function loop(now) { const dt = Math.min(0.032, (now - last) / 1000); last = now; ticks.forEach((f) => f(dt)); requestAnimationFrame(loop); })(last);
+
+/* ---- 速度估计：最近 100ms 的位移 ---- */
+function tracker() {
+  let pts = [];
+  return { add(x, y) { const t = performance.now(); pts.push([x, y, t]); pts = pts.filter((p) => t - p[2] < 100); },
+    vel() { if (pts.length < 2) return [0, 0]; const a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b[2] - a[2]) / 1000; return [(b[0] - a[0]) / dt, (b[1] - a[1]) / dt]; },
+    reset() { pts = []; } };
+}
+
+/* =========================================================
+   01 卡片堆叠甩动
+   rotate = dx × 0.075°；松手 |dx| > 35% 宽 或 |vx| > 800px/s → 飞出；否则 spring 弹回
+   下一张 scale 0.95 → 1，y 22px → 0
+   ========================================================= */
+const CARDS = [['京都 · 岚山', '竹林小径 · 2.4 km', '#ffa06e', '#e04f6b'], ['冰岛 · 黑沙滩', '玄武岩海岸 · 5.1 km', '#5f92f0', '#1d3a75'],
+  ['大理 · 洱海', '环湖骑行 · 12 km', '#4fd3c4', '#22789a'], ['敦煌 · 鸣沙山', '沙漠日落 · 3.2 km', '#f7c66b', '#c46b34']];
+function initS1() {
+  const scr = $('#s1'); scr.querySelectorAll('.card').forEach((c) => c.remove());
+  let deck = CARDS.map((d, i) => {
+    const el = document.createElement('div'); el.className = 'card';
+    el.style.background = `linear-gradient(160deg, ${d[2]}, ${d[3]})`;
+    el.innerHTML = `<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div><h3>${d[0]}</h3><span>${d[1]}</span>`;
+    scr.appendChild(el);
+    return { el, x: new Spring(0, 200, 22), slot: new Spring(i, 220, 26) };
+  });
+  const layout = () => deck.forEach((c, i) => {
+    const s = c.slot.x, sc = 1 - 0.05 * s, y = 22 * s;
+    c.el.style.zIndex = String(10 - i);
+    c.el.style.opacity = String(clamp(3 - s, 0, 1));
+    c.el.style.transform = `translate(${c.x.x}px, ${y + (i === 0 ? c.y || 0 : 0)}px) rotate(${clamp(c.x.x * 0.075, -30, 30)}deg) scale(${sc})`;
+    c.el.querySelector('.like').style.opacity = i === 0 ? clamp((c.x.x - 40) / 70, 0, 1) : 0;
+    c.el.querySelector('.nope').style.opacity = i === 0 ? clamp((-c.x.x - 40) / 70, 0, 1) : 0;
+  });
+  let drag = null; const tr = tracker();
+  scr.onpointerdown = (e) => {
+    const top = deck[0]; if (!top || !top.el.contains(e.target) || top.flying) return;
+    scr.setPointerCapture(e.pointerId); drag = { x0: e.clientX - top.x.x }; tr.reset(); tr.add(e.clientX, 0);
+  };
+  scr.onpointermove = (e) => { if (!drag) return; const top = deck[0]; top.x.set(e.clientX - drag.x0); tr.add(e.clientX, 0); };
+  scr.onpointerup = scr.onpointercancel = () => {
+    if (!drag) return; drag = null;
+    const top = deck[0], vx = tr.vel()[0], dx = top.x.x;
+    if (Math.abs(dx) > SW * 0.35 || Math.abs(vx) > 800) {
+      const dir = Math.sign(dx || vx); top.flying = true; top.x.k = 60; top.x.c = 8; top.x.to(dir * SW * 1.6, vx);
+      deck.slice(1).forEach((c, i) => c.slot.to(i));
+      setTimeout(() => { deck.push(deck.shift()); top.flying = false; top.x.k = 200; top.x.c = 22; top.x.set(0); top.slot.set(deck.length); top.slot.to(deck.length - 1); }, 420);
+    } else top.x.to(0);
+  };
+  ticks.delete(scr._tick); scr._tick = (dt) => { deck.forEach((c) => { if (!(drag && c === deck[0])) c.x.step(dt); c.slot.step(dt); }); layout(); }; ticks.add(scr._tick);
+}
+
+/* =========================================================
+   02 弹性下拉刷新
+   d = 150 × (1 − e^(−raw/190))  （拉得越远越费劲）
+   图标角度 = d / 150 × 320°；阈值 70px；刷新 1.2s 后 spring 回 0
+   ========================================================= */
+const CHATS = [['林', '#ff8a5b', '周末出发去海边吗？'], ['K', '#47c1f5', '设计稿已经更新了'], ['小', '#b08cff', '[图片]'], ['陈', '#4fddb0', '好的，明天见'], ['产', '#ffc24b', '需求文档 v2'],
+  ['M', '#6f9bff', '收到～'], ['妈', '#ff5c6c', '记得吃饭'], ['T', '#f59ac8', '会议改到三点'], ['阿', '#4fddb0', '照片发你了'], ['Y', '#6f9bff', '明早九点']];
+const rowHTML = (t, c, s, name) => `<div class="row"><div class="av" style="background:${c}">${t}</div><div><div class="t">${name}</div><div class="s">${s}</div></div></div>`;
+function initS2() {
+  const scr = $('#s2'), list = $('.list', scr), ico = $('.ico', scr);
+  list.innerHTML = CHATS.map(([t, c, s]) => rowHTML(t, c, s, t === '妈' ? '妈妈' : t + ' · 联系人')).join('');
+  const d = new Spring(0, 220, 22); let raw = 0, pulling = false, loading = false, y0 = 0;
+  scr.onpointerdown = (e) => { if (loading) return; pulling = true; y0 = e.clientY; scr.setPointerCapture(e.pointerId); };
+  scr.onpointermove = (e) => { if (!pulling) return; raw = Math.max(0, e.clientY - y0); d.set(150 * (1 - Math.exp(-raw / 190))); };
+  scr.onpointerup = scr.onpointercancel = () => {
+    if (!pulling) return; pulling = false;
+    if (d.x > 70) {
+      loading = true; d.to(60); ico.classList.add('spin');
+      setTimeout(() => { ico.classList.remove('spin'); d.to(0); loading = false; }, 1200);
+    } else d.to(0);
+  };
+  ticks.delete(scr._tick); scr._tick = (dt) => {
+    if (!pulling) d.step(dt);
+    list.style.transform = `translateY(${d.x}px)`; list.style.borderRadius = d.x > 1 ? '16px 16px 0 0' : '0';
+    ico.style.top = 96 + d.x / 2 - 15 + 'px'; ico.style.opacity = clamp(d.x / 40, 0, 1);
+    if (!loading) ico.style.transform = `rotate(${(d.x / 150) * 320}deg)`;
+  }; ticks.add(scr._tick);
+}
+
+/* =========================================================
+   03 大标题滚动收缩
+   p = clamp(scrollTop / 150)；字号 40 → 18px；左对齐 → 居中；导航栏 blur 0 → 18px
+   ========================================================= */
+const TILES = [['#ffb38a', '#f06a6a'], ['#8cc8ff', '#4c7bea'], ['#b9f0c8', '#3eb489'], ['#e0c3ff', '#8a5cf6'], ['#ffe19a', '#f2a93b'], ['#a6f0f0', '#2fa7c4'],
+  ['#ffc4dd', '#e3609b'], ['#cfd8e6', '#6f7fa0'], ['#ffb38a', '#f06a6a'], ['#8cc8ff', '#4c7bea']];
+function initS3() {
+  const scr = $('#s3'), sc = $('.scroll', scr), nav = $('.nav', scr), big = $('.big', scr);
+  $('.tiles', scr).innerHTML = TILES.map((g) => `<div class="tile" style="background:linear-gradient(150deg,${g[0]},${g[1]})"></div>`).join('');
+  sc.scrollTop = 0;
+  const update = () => {
+    const p = clamp(sc.scrollTop / 150, 0, 1);
+    big.style.fontSize = 40 - 22 * p + 'px';
+    big.style.left = 22 + (SW / 2 - 22) * p + 'px';
+    big.style.top = 106 - 46 * p + 'px';
+    big.style.transform = `translate(${-50 * p}%, -50%)`;
+    nav.style.background = `rgba(245,246,248,${0.72 * p})`;
+    nav.style.backdropFilter = nav.style.webkitBackdropFilter = `blur(${18 * p}px)`;
+    nav.style.borderBottom = `1px solid rgba(26,30,38,${0.08 * p})`;
+  };
+  sc.onscroll = update; update();
+  // 鼠标拖动也能滚（方便在电脑上演示）
+  let y0 = null, s0 = 0;
+  sc.onpointerdown = (e) => { y0 = e.clientY; s0 = sc.scrollTop; sc.setPointerCapture(e.pointerId); };
+  sc.onpointermove = (e) => { if (y0 !== null) sc.scrollTop = s0 - (e.clientY - y0); };
+  sc.onpointerup = sc.onpointercancel = () => { y0 = null; };
+}
+
+/* =========================================================
+   04 骨架屏扫光渐显
+   骨架和真实内容用同一套位置（BLOCKS），所以淡入时布局不动；扫光 1.3s 一圈；交叉淡入 0.45s
+   ========================================================= */
+const BLOCKS = [[18, 96, 304, 170, 18], [18, 286, 220, 24, 8], [18, 322, 304, 14, 7], [18, 344, 250, 14, 7],
+  [18, 388, 48, 48, 24], [78, 394, 150, 16, 8], [78, 418, 100, 12, 6], [18, 452, 48, 48, 24], [78, 458, 170, 16, 8], [78, 482, 120, 12, 6]];
+function initS4() {
+  const scr = $('#s4'); scr.querySelectorAll('.sk,.real').forEach((n) => n.remove());
+  BLOCKS.forEach(([x, y, w, h, r]) => {
+    const b = document.createElement('div'); b.className = 'sk';
+    Object.assign(b.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', borderRadius: r + 'px' }); b.style.setProperty('--x', x);
+    scr.appendChild(b);
+  });
+  const real = document.createElement('div'); real.className = 'real';
+  real.innerHTML = `<div style="position:absolute;left:18px;top:96px;width:304px;height:170px;border-radius:18px;background:linear-gradient(170deg,#8fd3ff,#4e8bef 55%,#2d4fa8)"></div>
+    <div style="position:absolute;left:18px;top:283px;font-size:20px;font-weight:800">周末去海边，看一场日落</div>
+    <div style="position:absolute;left:18px;top:318px;width:304px;font-size:12.5px;line-height:22px;color:#7a8291">从市区出发一小时，沙滩、灯塔和海鲜大排档，傍晚六点半的光最好看。</div>
+    ${[['阿', '#ff8a5b', '阿杰的旅行笔记', '1.2 万人看过'], ['Y', '#6f9bff', 'Yuki 的胶片相册', '8,640 人看过']].map((a, i) =>
+      `<div class="av" style="position:absolute;left:18px;top:${388 + i * 64}px;width:48px;height:48px;background:${a[1]}">${a[0]}</div>
+       <div style="position:absolute;left:78px;top:${390 + i * 64}px;font-weight:800;font-size:15px">${a[2]}</div>
+       <div style="position:absolute;left:78px;top:${414 + i * 64}px;font-size:12px;color:#7a8291">${a[3]}</div>`).join('')}`;
+  scr.appendChild(real);
+  clearTimeout(scr._t);
+  scr._t = setTimeout(() => { real.style.opacity = 1; scr.querySelectorAll('.sk').forEach((n) => (n.style.opacity = 0)); }, 1800);
+}
+
+/* =========================================================
+   05 浮动标签与错误抖动
+   标签：CSS :focus / :not(:placeholder-shown)，回弹曲线 cubic-bezier(.34,1.56,.64,1)
+   抖动：0.45s 内 −12 → 10 → −7 → 4 → 0px（三下、逐渐变小）
+   ========================================================= */
+function initS5() {
+  const scr = $('#s5'), form = $('form', scr), mail = $('#mail'), pwd = $('#pwd');
+  mail.value = ''; pwd.value = ''; scr.querySelectorAll('.field').forEach((f) => f.classList.remove('err', 'shake'));
+  const fail = (f) => { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('err', 'shake'); navigator.vibrate && navigator.vibrate(30); };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const fm = $('#f-mail'), fp = $('#f-pwd');
+    fm.classList.remove('err'); fp.classList.remove('err');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value)) fail(fm);
+    if (pwd.value.length < 6) fail(fp);
+  };
+  [mail, pwd].forEach((i) => (i.oninput = () => i.parentElement.classList.remove('err')));
+}
+
+/* =========================================================
+   06 拖拽排序
+   长按 350ms 触发；浮起 scale 1.03 + 阴影加深；其他条目 spring(k=320, c=26) 让位；松手吸附到最近空位
+   ========================================================= */
+const TASKS = [['早起喝一杯水', '#ff8a5b'], ['晨跑 3 公里', '#47c1f5'], ['读书 30 分钟', '#b08cff'], ['回复客户邮件', '#6f9bff'], ['写本周周报', '#ffc24b'], ['健身 45 分钟', '#4fddb0']];
+function initS6() {
+  const scr = $('#s6'); scr.querySelectorAll('.item').forEach((n) => n.remove());
+  const TOP = 100, GAP = 72;
+  let order = TASKS.map((t, i) => {
+    const el = document.createElement('div'); el.className = 'item';
+    el.innerHTML = `<i style="border-color:${t[1]}"></i>${t[0]}<em>≡</em>`; scr.appendChild(el);
+    return { el, y: new Spring(TOP + i * GAP, 320, 26), lift: new Spring(0, 400, 28) };
+  });
+  let drag = null, timer = 0;
+  scr.onpointerdown = (e) => {
+    const it = order.find((o) => o.el.contains(e.target)); if (!it) return;
+    scr.setPointerCapture(e.pointerId);
+    const y0 = e.clientY, off = it.y.x;
+    timer = setTimeout(() => { drag = { it, y0, off }; it.lift.to(1); navigator.vibrate && navigator.vibrate(15); }, 350);
+  };
+  scr.onpointermove = (e) => {
+    if (!drag) return;
+    const y = clamp(drag.off + e.clientY - drag.y0, TOP - 10, TOP + (order.length - 1) * GAP + 10);
+    drag.it.y.set(y);
+    const idx = clamp(Math.round((y - TOP) / GAP), 0, order.length - 1), cur = order.indexOf(drag.it);
+    if (idx !== cur) { order.splice(cur, 1); order.splice(idx, 0, drag.it); }
+    order.forEach((o, i) => { if (o !== drag.it) o.y.to(TOP + i * GAP); });
+  };
+  scr.onpointerup = scr.onpointercancel = () => {
+    clearTimeout(timer); if (!drag) return;
+    const it = drag.it; drag = null; it.y.to(TOP + order.indexOf(it) * GAP); it.lift.to(0);
+  };
+  ticks.delete(scr._tick); scr._tick = (dt) => order.forEach((o) => {
+    if (!(drag && drag.it === o)) o.y.step(dt); o.lift.step(dt);
+    const l = clamp(o.lift.x, 0, 1.2);
+    o.el.style.transform = `translateY(${o.y.x}px) scale(${1 + 0.03 * l})`; o.el.style.top = '0';
+    o.el.style.boxShadow = `0 ${2 + 16 * l}px ${8 + 30 * l}px rgba(20,24,34,${0.06 + 0.16 * l})`; o.el.style.zIndex = l > 0.02 ? 20 : 1;
+  }); ticks.add(scr._tick);
+}
+
+/* =========================================================
+   07 滑动删除加撤销
+   松手 dx < −50% 宽 → 滑出 + 高度收起 0.32s（下面的条目平滑补位）；toast 5s 倒计时，点撤销恢复
+   ========================================================= */
+const MAILS = [['设计周会纪要', '下周一起评审新版首页', '#6f9bff'], ['你的订单已发货', '顺丰 · 预计明天送达', '#ff8a5b'], ['旅行灵感 · 本周精选', '12 个适合周末的小众目的地', '#4fddb0'],
+  ['发票已开具', '点击下载电子发票', '#ffc24b'], ['新的评论', '「这个动效好丝滑」', '#b08cff'], ['安全提醒', '新设备登录', '#ff5c6c']];
+function initS7() {
+  const scr = $('#s7'), list = $('.list', scr), toast = $('.toast', scr), bar = $('.bar', toast);
+  list.innerHTML = MAILS.map(([t, s, c]) => `<div class="wrap" style="height:73px"><div class="bgdel">删除</div>${rowHTML(t[0], c, s, t)}</div>`).join('');
+  toast.classList.remove('on'); let removed = null, timer = 0;
+  list.querySelectorAll('.wrap').forEach((w) => {
+    const row = $('.row', w), x = new Spring(0, 300, 26); let x0 = null;
+    w._x = x;
+    row.onpointerdown = (e) => { x0 = e.clientX - x.x; row.setPointerCapture(e.pointerId); };
+    row.onpointermove = (e) => { if (x0 !== null) x.set(Math.min(0, e.clientX - x0)); };
+    row.onpointerup = row.onpointercancel = () => {
+      if (x0 === null) return; x0 = null;
+      if (x.x < -SW / 2) {
+        x.to(-SW - 20, -1500); setTimeout(() => (w.style.height = '0px'), 160);
+        if (removed && removed !== w) removed.remove();
+        removed = w; toast.classList.add('on');
+        bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width 5s linear'; bar.style.width = '0%';
+        clearTimeout(timer); timer = setTimeout(() => { toast.classList.remove('on'); if (removed) { removed.remove(); removed = null; } }, 5000);
+      } else x.to(0);
+    };
+  });
+  $('button', toast).onclick = () => {
+    if (!removed) return; const w = removed; removed = null; clearTimeout(timer); toast.classList.remove('on');
+    w.style.height = '73px'; setTimeout(() => w._x.to(0), 120);
+  };
+  ticks.delete(scr._tick); scr._tick = (dt) => list.querySelectorAll('.wrap').forEach((w) => { w._x.step(dt); $('.row', w).style.transform = `translateX(${w._x.x}px)`; }); ticks.add(scr._tick);
+}
+
+/* =========================================================
+   08 侧滑返回视差
+   当前页 x 跟手；上一页 x = −(宽 − x) / 3（三分之一速度）；遮罩 0.4 × (1 − x/宽)
+   松手：x > 50% 宽 或 vx > 600px/s → 完成返回，否则 spring 弹回
+   ========================================================= */
+function initS8() {
+  const scr = $('#s8');
+  scr.innerHTML = `<div class="page prev"><div class="ttl">收藏</div>${['冰岛 · 黑沙滩', '京都 · 岚山', '大理 · 洱海', '敦煌 · 鸣沙山'].map((t, i) =>
+    `<div class="row" style="position:absolute;left:14px;right:14px;top:${100 + i * 84}px;border-radius:16px;border:0"><div class="av" style="border-radius:12px;background:${['#5f92f0', '#ff8a5b', '#4fd3c4', '#f7c66b'][i]}"></div><div class="t">${t}</div></div>`).join('')}
+    <button class="open">打开「冰岛 · 黑沙滩」</button><div class="dim"></div></div>
+    <div class="page cur"><div class="hero"></div><div style="padding:20px 22px"><div style="font-size:26px;font-weight:800">冰岛 · 黑沙滩</div>
+      <p style="color:#7a8291;line-height:1.7;font-size:14px">玄武岩海岸、黑色沙滩和远处的海蚀柱。从雷克雅未克开车两个半小时，傍晚的风很大，记得带外套。</p></div></div>
+    <div class="edge"></div>`;
+  const prev = $('.prev', scr), cur = $('.cur', scr), dim = $('.dim', scr), edge = $('.edge', scr);
+  const x = new Spring(0, 260, 28); const tr = tracker(); let x0 = null, gone = false;
+  edge.onpointerdown = (e) => { if (gone) return; x0 = e.clientX - x.x; edge.setPointerCapture(e.pointerId); tr.reset(); };
+  edge.onpointermove = (e) => { if (x0 === null) return; x.set(clamp(e.clientX - x0, 0, SW)); tr.add(e.clientX, 0); };
+  edge.onpointerup = edge.onpointercancel = () => {
+    if (x0 === null) return; x0 = null;
+    const vx = tr.vel()[0];
+    if (x.x > SW / 2 || vx > 600) { x.to(SW, vx); gone = true; edge.style.display = 'none'; } else x.to(0, vx);
+  };
+  $('.open', scr).onclick = () => { gone = false; edge.style.display = ''; x.to(0); };
+  ticks.delete(scr._tick); scr._tick = (dt) => {
+    if (x0 === null) x.step(dt);
+    const p = clamp(x.x / SW, 0, 1);
+    cur.style.transform = `translateX(${x.x}px)`; prev.style.transform = `translateX(${-(SW - x.x) / 3}px)`; dim.style.opacity = 0.4 * (1 - p);
+  }; ticks.add(scr._tick);
+}
+
+const INIT = { 1: initS1, 2: initS2, 3: initS3, 4: initS4, 5: initS5, 6: initS6, 7: initS7, 8: initS8 };
+Object.values(INIT).forEach((f) => f());
+document.querySelectorAll('.reset').forEach((b) => (b.onclick = () => INIT[b.dataset.r]()));
+</script>
+</body>
+</html>

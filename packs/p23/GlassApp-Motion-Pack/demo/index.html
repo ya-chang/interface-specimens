@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>GlassApp Motion Pack · 玻璃 App 全流程动效 — 画心人</title>
+<style>
+/* GlassApp Motion Pack v1.0 — 画心人 · MIT. 原生 HTML + CSS + JS，不依赖任何库，双击即可打开。 */
+:root{--c0:#2A1F6B;--c1:#5B6CFF;--c2:#FF5E8A;--c3:#18E0D0;--c4:#FFB86B;
+  --ink:#fff;--ink2:rgba(255,255,255,.72);--ink3:rgba(255,255,255,.45);--sw:320px;--sh:660px;--heart:#FF4D7A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:#0B0C14;color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:hidden}
+button,input{font:inherit}
+
+/* ---------- 苹果风毛玻璃背景：4 团会流动的颜色 + 一层模糊 ---------- */
+.blobs{position:absolute;inset:0;overflow:hidden;background:var(--c0)}
+.blobs i{position:absolute;width:90%;aspect-ratio:1;border-radius:50%;opacity:.9;animation:flow var(--spd,22s) ease-in-out infinite alternate}
+.blobs i:nth-child(1){background:radial-gradient(circle,var(--c1) 0,transparent 68%);left:-20%;top:-15%}
+.blobs i:nth-child(2){background:radial-gradient(circle,var(--c2) 0,transparent 68%);right:-25%;top:20%;animation-delay:-6s;animation-direction:alternate-reverse}
+.blobs i:nth-child(3){background:radial-gradient(circle,var(--c3) 0,transparent 68%);left:5%;bottom:-25%;animation-delay:-12s}
+.blobs i:nth-child(4){background:radial-gradient(circle,var(--c4) 0,transparent 68%);right:-10%;bottom:-10%;width:70%;animation-delay:-3s;animation-direction:alternate-reverse}
+@keyframes flow{0%{transform:translate(0,0) scale(1)}33%{transform:translate(18%,12%) scale(1.12)}66%{transform:translate(-10%,22%) scale(.92)}100%{transform:translate(12%,-14%) scale(1.06)}}
+.page-bg{position:fixed;inset:0;z-index:-1}
+.page-bg::after{content:"";position:absolute;inset:0;background:rgba(11,12,20,.35)}
+
+/* ---------- 玻璃：半透明渐变 + 背景模糊 + 亮边 + 顶部高光 ---------- */
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.14) 45%,rgba(255,255,255,.08) 100%);
+  backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);
+  border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.63),inset 0 -1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.28)}
+
+header{max-width:1560px;margin:0 auto;padding:40px 28px 8px}
+header h1{margin:0;font-size:34px}header p{color:var(--ink2);margin:8px 0 0;line-height:1.6}
+.pals{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center;color:var(--ink2);font-size:14px}
+.pals button{border-radius:20px;padding:6px 14px;color:#fff;cursor:pointer}
+.pals button.on{outline:2px solid #fff}
+.grid{max-width:1560px;margin:0 auto;padding:20px 28px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:28px}
+.cell{border-radius:28px;padding:20px 20px 22px;display:flex;flex-direction:column;align-items:center}
+.cell h2{align-self:flex-start;margin:0 0 4px;font-size:21px;display:flex;gap:10px;align-items:baseline}
+.cell h2 b{font-size:26px;font-family:ui-monospace,Consolas,monospace}
+.cell .hint{align-self:flex-start;color:var(--ink2);font-size:13.5px;margin:0 0 14px;line-height:1.5}
+.ctl{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;color:var(--ink2);font-size:13px}
+.ctl button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:20px;padding:7px 18px;cursor:pointer}
+.ctl input[type=text]{width:120px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:5px 8px}
+.ctl input[type=range]{width:110px}
+.phone{position:relative;width:calc(var(--sw) + 20px);height:calc(var(--sh) + 20px);border-radius:52px;background:#14161e;box-shadow:0 0 0 2px #2e333e,0 30px 60px rgba(0,0,0,.45);padding:10px}
+.scr{position:relative;width:var(--sw);height:var(--sh);border-radius:44px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.scr .lay{position:absolute;inset:0}
+.t{position:absolute;white-space:nowrap;line-height:1.15}
+.contact{max-width:1560px;margin:0 auto 60px;padding:24px 28px;color:var(--ink2);line-height:1.8}
+.contact h2{color:#fff;margin:0 0 6px;font-size:21px}.contact h2 b{font-family:ui-monospace,Consolas,monospace;font-size:26px;margin-right:10px}
+.contact strong{color:#fff}
+.note{width:56%;height:56%;display:block;margin:auto}
+
+/* 封面：程序生成的渐变（原创，不用任何第三方图片），颜色缓慢流动 */
+.cover{border-radius:14px;background-size:200% 200%;animation:cov 9s ease-in-out infinite alternate;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+@keyframes cov{to{background-position:100% 100%}}
+
+/* 01 启动 */
+#s1 .ic{position:absolute;width:56px;height:56px;border-radius:15px}
+#s1 .ic i{position:absolute;left:16px;top:16px;width:24px;height:24px;border-radius:7px;opacity:.9}
+#s1 .lb{position:absolute;width:74px;margin-left:-9px;text-align:center;font-size:11px;color:var(--ink2)}
+#s1 .music{cursor:pointer;display:flex;align-items:center;justify-content:center}
+#s1 .launch{position:absolute;overflow:hidden;pointer-events:none}
+#s1 .sweep{position:absolute;left:-100%;top:0;width:70%;height:100%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);opacity:0}
+#s1 .logo{position:absolute;left:50%;top:42%;opacity:0}
+#s1 .halo{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.65),transparent 62%)}
+#s1 .orb{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center;border-color:rgba(255,255,255,.6)}
+#s1 .name{left:0;top:78px;transform:translateX(-50%);font-size:30px;font-weight:750;letter-spacing:2px}
+#s1 .tag{left:0;top:122px;transform:translateX(-50%);font-size:14px;color:var(--ink2);opacity:0}
+
+/* 02 登录 */
+#s2 .card{position:absolute;left:18px;top:170px;width:284px;height:330px;border-radius:28px}
+#s2 .fld{position:absolute;left:18px;width:248px;height:52px;border-radius:16px;padding:2px;overflow:hidden}
+#s2 .fld::before{content:"";position:absolute;left:50%;top:50%;width:400px;height:400px;margin:-200px;opacity:0;transition:opacity .35s;
+  background:conic-gradient(rgba(120,170,255,1),rgba(255,140,220,1),rgba(120,255,230,1),rgba(255,255,255,.7),rgba(120,170,255,1));animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#s2 .fld.on{box-shadow:0 0 26px rgba(140,190,255,.75)}
+#s2 .fld.on::before{opacity:1}
+#s2 .fld input{position:relative;width:100%;height:100%;border-radius:14px;border:1px solid rgba(255,255,255,.3);outline:none;color:#fff;padding:0 14px;font-size:15px;
+  background:linear-gradient(160deg,rgba(40,46,80,.75),rgba(30,34,60,.6));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#s2 .fld input::placeholder{color:var(--ink3)}
+#s2 .err{left:24px;top:212px;font-size:12.5px;color:var(--ink2);opacity:0;transition:opacity .3s,transform .3s;transform:translateY(-4px)}
+#s2 .err.on{opacity:1;transform:none}
+#s2 .go{position:absolute;left:18px;top:250px;width:248px;height:52px;border-radius:16px;border:0;cursor:pointer;font-weight:800;font-size:17px;color:#1A1E2C;
+  background:linear-gradient(120deg,rgba(255,255,255,.92),rgba(220,230,255,.85));box-shadow:0 8px 20px rgba(0,0,0,.25)}
+
+/* 03 / 04 首页卡片 */
+.al{position:absolute;width:136px;height:164px;border-radius:18px;cursor:pointer;will-change:transform,opacity}
+.al .cover{position:absolute;left:8px;top:8px;width:120px;height:120px}
+.al b{position:absolute;left:10px;top:131px;font-size:14.5px}
+.al span{position:absolute;left:10px;top:148px;font-size:10.5px;color:var(--ink3)}
+.hello{left:18px;top:56px;font-size:24px;font-weight:800}
+.sub{left:18px;top:100px;font-size:13px;color:var(--ink2)}
+
+/* 04 共享元素 */
+#s4 .home{transition:none}
+#s4 .box{position:absolute;overflow:hidden;pointer-events:none}
+#s4 .fly{position:absolute;pointer-events:none}
+#s4 .ui{position:absolute;inset:0;opacity:0;pointer-events:none}
+#s4 .back{position:absolute;left:14px;top:44px;width:40px;height:40px;border:0;background:none;cursor:pointer;pointer-events:auto}
+#s4 .back::before{content:"";position:absolute;left:16px;top:13px;width:12px;height:12px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg)}
+#s4 .bar{position:absolute;left:34px;top:456px;width:252px;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+#s4 .bar i{display:block;width:26%;height:100%;border-radius:3px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
+#s4 .play{position:absolute;left:130px;top:500px;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#s4 svg.trail{position:absolute;inset:0;pointer-events:none;overflow:visible}
+
+/* 05 收藏 */
+#s5 .big{position:absolute;left:30px;top:150px;width:260px;height:330px;border-radius:28px}
+#s5 .big .cover{position:absolute;left:16px;top:16px;width:228px;height:228px;border-radius:20px}
+#s5 .hbtn{position:absolute;right:18px;bottom:20px;width:52px;height:52px;border:0;background:none;cursor:pointer;padding:0}
+#s5 .hbtn svg{width:100%;height:100%;overflow:visible}
+#s5 .spark{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="page-bg"><div class="blobs"><i></i><i></i><i></i><i></i></div></div>
+
+<header>
+  <h1>GlassApp Motion Pack · 玻璃 App 全流程动效</h1>
+  <p>配套视频《App 全流程动效》（画心人 · AVF-YM-002）。一个音乐 App 从启动、登录、首页、转场到收藏，5 个地方各做对一个动效。<br>每台手机都可以直接点、直接滑。双击就能用浏览器打开，不联网，也不依赖任何库。</p>
+  <div class="pals">背景配色：</div>
+</header>
+
+<div class="grid">
+  <section class="cell glass" id="c1">
+    <h2><b>01</b>启动 · 图标长成毛玻璃</h2>
+    <p class="hint">点中间那个彩色的 YeMusic 图标。图标放大成整块毛玻璃，一道光扫过，Logo 从光里浮出来。</p>
+    <div class="phone"><div class="scr" id="s1"></div></div>
+    <div class="ctl"><input type="text" id="s1n" value="YeMusic"><input type="text" id="s1t" value="让每一首歌，都有光"><button id="s1r">重来</button></div>
+  </section>
+
+  <section class="cell glass" id="c2">
+    <h2><b>02</b>登录 · 聚焦亮边 + 输错摇头</h2>
+    <p class="hint">点密码框，边缘亮起一圈流光。随便输个密码点登录，输入框会轻轻摇头，不变红。正确密码是 yemotion。</p>
+    <div class="phone"><div class="scr" id="s2"></div></div>
+    <div class="ctl">摇晃幅度 <input type="range" id="s2a" min="4" max="24" value="12"><span id="s2av">12px</span></div>
+  </section>
+
+  <section class="cell glass" id="c3">
+    <h2><b>03</b>首页 · 卡片依次落座</h2>
+    <p class="hint">卡片一张接一张落下来，不是一起蹦出来。可以拖滑块改间隔，再点「重播」看区别。</p>
+    <div class="phone"><div class="scr" id="s3"></div></div>
+    <div class="ctl">间隔 <input type="range" id="s3g" min="0" max="18" value="9"><span id="s3gv">9 帧</span><button id="s3r">重播</button></div>
+  </section>
+
+  <section class="cell glass" id="c4">
+    <h2><b>04</b>共享元素转场</h2>
+    <p class="hint">点任意一张专辑，卡片长成播放页，封面和歌名跟着飞过去。点左上角返回，或者在播放页往右划，就缩回原处。</p>
+    <div class="phone"><div class="scr" id="s4"></div></div>
+    <div class="ctl"><label><input type="checkbox" id="s4t"> 显示飞行轨迹</label></div>
+  </section>
+
+  <section class="cell glass" id="c5">
+    <h2><b>05</b>反馈 · 收藏心形弹跳</h2>
+    <p class="hint">点右下角的心。先往下压一点，再弹大，最后落回原样，周围溅出几颗小点。</p>
+    <div class="phone"><div class="scr" id="s5"></div></div>
+    <div class="ctl">颜色 <input type="color" id="s5c" value="#FF4D7A"></div>
+  </section>
+</div>
+
+<div class="contact glass" style="border-radius:28px">
+  <h2><b>06</b>作者</h2>
+  <strong>画心人（simot0etf）</strong> · 这套动效的视频、代码和提示词都出自我手。<br>
+  拿去用在自己的 App、小程序、作品集都可以（MIT 许可）。用法上有问题、想要定制，欢迎联系我。
+</div>
+
+<script>
+/* ===== 工具 ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, css, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const lin = (x, a, b) => clamp((x - a) / (b - a));
+const easeIO = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const SW = 320, SH = 660;
+/* 解析弹簧：t 秒后的位置（0 → 1），k 刚度，c 阻尼，和视频里用的是同一个公式 */
+const springAt = (t, k = 170, c = 16) => {
+  if (t <= 0) return 0;
+  const w0 = Math.sqrt(k), z = c / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+  return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+};
+/* 可以中途改目标的弹簧（用于来回切换的转场） */
+class Spring { constructor(k = 260, c = 28) { this.k = k; this.c = c; this.x = 0; this.v = 0; this.t = 0; }
+  step(dt) { const n = Math.ceil(dt / 0.004), h = dt / n; for (let i = 0; i < n; i++) { const a = -this.k * (this.x - this.t) - this.c * this.v; this.v += a * h; this.x += this.v * h; } }
+  done() { return Math.abs(this.x - this.t) < 1e-3 && Math.abs(this.v) < 1e-3; } }
+const ticks = new Set(); let last = performance.now();
+(function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; ticks.forEach((f) => f(dt, now / 1000)); requestAnimationFrame(loop); })(last);
+
+const NOTE = '<svg class="note" viewBox="0 0 24 24"><path d="M9 18.5a2.6 2.6 0 1 1-2.6-2.6c.4 0 .8.1 1.1.2V5.6l11-2.4v12.3a2.6 2.6 0 1 1-2.6-2.6c.4 0 .8.1 1.1.2V7.4L9 9.2z" fill="#fff"/></svg>';
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const PLAY = '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="#fff"/></svg>';
+const ALBUMS = [
+  { t: '霓虹海岸', a: 'Lumen Lab', c: ['#FF5E8A', '#FFB86B', '#6A4CFF'] },
+  { t: '午夜慢车', a: 'Night Tape', c: ['#3A7BFF', '#8F5BFF', '#18E0D0'] },
+  { t: '晴空信号', a: 'Blue Hour', c: ['#3FD8FF', '#A6F06B', '#3D5BFF'] },
+  { t: '落日飞行', a: 'Aero Club', c: ['#FF8A3D', '#FF4D6D', '#FFD84D'] },
+  { t: '深蓝回声', a: 'Echo Room', c: ['#2440FF', '#00C2FF', '#9B5CFF'] },
+  { t: '玻璃心事', a: 'Soft Prism', c: ['#F59AC8', '#B08CFF', '#7FE7FF'] },
+];
+const coverBg = (i) => { const c = ALBUMS[i % 6].c; return `radial-gradient(circle at 30% 28%, ${c[1]} 0%, ${c[1]}00 46%), radial-gradient(circle at 78% 80%, ${c[2]} 0%, ${c[2]}00 55%), conic-gradient(from 140deg at 50% 50%, ${c[0]}, ${c[2]}, ${c[1]}, ${c[0]})`; };
+const blobs = () => el('div', 'blobs', '--spd:16s', '<i></i><i></i><i></i><i></i>');
+const cardRect = (i) => ({ x: 18 + (i % 2) * 148, y: 136 + Math.floor(i / 2) * 174, w: 136, h: 164 });
+const albumCard = (i) => { const c = cardRect(i), d = el('div', 'al glass', `left:${c.x}px;top:${c.y}px`);
+  d.innerHTML = `<div class="cover" style="background-image:${coverBg(i)}"></div><b>${ALBUMS[i].t}</b><span>${ALBUMS[i].a}</span>`; return d; };
+const homeHeader = (lay) => { lay.append(el('div', 't hello', '', '晚上好，画心人'), el('div', 't sub', '', '为你推荐')); };
+
+/* ===== 背景配色（5 套，和 YeMotion 卡片一致） ===== */
+const PALS = { aurora: ['#2A1F6B', '#5B6CFF', '#FF5E8A', '#18E0D0', '#FFB86B'], ocean: ['#21205E', '#3A7BFF', '#8F5BFF', '#18E0D0', '#5B6CFF'],
+  sunset: ['#4A1E4E', '#FF5E8A', '#FFB86B', '#6A4CFF', '#FF8A3D'], mint: ['#123A4A', '#18E0D0', '#3FD8FF', '#A6F06B', '#3D5BFF'], gold: ['#2A1F6B', '#FFC46B', '#6A4CFF', '#3FD8FF', '#FF8A3D'] };
+const NAMES = { aurora: '极光', ocean: '深海', sunset: '日落', mint: '薄荷', gold: '鎏金' };
+const setPal = (k) => { PALS[k].forEach((c, i) => document.documentElement.style.setProperty('--c' + i, c));
+  document.querySelectorAll('.pals button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); };
+Object.keys(PALS).forEach((k) => { const b = el('button', 'glass', `background:linear-gradient(120deg,${PALS[k][1]},${PALS[k][2]})`, NAMES[k]); b.dataset.k = k; b.onclick = () => setPal(k); $('.pals').append(b); });
+setPal('aurora');
+
+/* ===== 01 启动 ===== */
+(() => {
+  const scr = $('#s1');
+  const APPS = ['天气', '相册', '地图', '时钟', '备忘录', 'YeMusic', '日历', '设置', '邮件', '相机', '钱包', '健康', '播客', '书籍', '翻译', '文件'];
+  const COL = ['#4FA8FF', '#FFB84D', '#4FDDB0', '#2B2F3A', '#FFD84D', '', '#FF6B6B', '#8A94A6', '#3D7BFF', '#5B6270', '#1F2430', '#FF5E8A', '#B08CFF', '#FF8A3D', '#47C1F5', '#6F9BFF'];
+  const R = (i) => ({ x: 25 + (i % 4) * 74, y: 76 + Math.floor(i / 4) * 92, w: 56, h: 56 });
+  let lay, launch, t0 = -1;
+  const build = () => {
+    scr.innerHTML = ''; scr.append(blobs()); lay = el('div', 'lay'); scr.append(lay);
+    APPS.forEach((n, i) => { const r = R(i), m = i === 5, ic = el('div', 'ic ' + (m ? 'music' : 'glass'), `left:${r.x}px;top:${r.y}px`);
+      if (m) { ic.style.backgroundImage = coverBg(0); ic.style.boxShadow = '0 8px 20px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.5)'; ic.innerHTML = NOTE; ic.onclick = go; }
+      else ic.innerHTML = `<i style="background:${COL[i]};border-radius:${i % 3 ? 7 : 12}px"></i>`;
+      lay.append(ic, el('div', 't lb', `left:${r.x}px;top:${r.y + 62}px`, m ? $('#s1n').value : n)); });
+    const dock = el('div', 'glass', `position:absolute;left:12px;top:${SH - 92}px;width:${SW - 24}px;height:72px;border-radius:26px`);
+    [0, 1, 2, 3].forEach((i) => dock.append(el('div', '', `position:absolute;left:${17 + i * 74}px;top:11px;width:50px;height:50px;border-radius:14px;opacity:.85;background:${['#2FC27A', '#3D7BFF', '#FF8A3D', '#47C1F5'][i]}`)));
+    lay.append(dock); t0 = -1;
+  };
+  const go = () => {
+    if (t0 >= 0) return;
+    launch = el('div', 'launch glass', 'border:0', `<div class="cv" style="position:absolute;inset:0;background-image:${coverBg(0)}"></div><div class="sweep"></div>
+      <div class="logo"><div class="halo"></div><div class="orb glass">${NOTE}</div><div class="t name">${$('#s1n').value}</div><div class="t tag">${$('#s1t').value}</div></div>`);
+    launch.style.backdropFilter = launch.style.webkitBackdropFilter = 'blur(26px) saturate(185%)';
+    scr.append(launch); t0 = performance.now() / 1000;
+  };
+  ticks.add((dt, now) => {
+    if (t0 < 0 || !launch) return; const t = now - t0;
+    /* 0–0.55s 图标放大到全屏（ease in-out）；0.5–1.0s 扫光；0.75s 起 Logo 弹簧上浮；1.15s 标语淡入 */
+    const e = easeIO(lin(t, 0, .55)), a = R(5);
+    Object.assign(launch.style, { left: mix(a.x, 0, e) + 'px', top: mix(a.y, 0, e) + 'px', width: mix(a.w, SW, e) + 'px', height: mix(a.h, SH, e) + 'px', borderRadius: mix(15, 0, e) + 'px' });
+    $('.cv', launch).style.opacity = 1 - e * .92;
+    lay.style.transform = `scale(${1 + .08 * e})`; lay.style.opacity = 1 - e;
+    const sw = lin(t, .5, 1.0), s = $('.sweep', launch); s.style.opacity = sw > 0 && sw < 1 ? .75 : 0; s.style.transform = `translateX(${sw * SW * 2.6}px) skewX(-18deg)`;
+    const lg = springAt(t - .75, 180, 16), L = $('.logo', launch);
+    L.style.opacity = clamp(lg / .4); $('.orb', L).style.transform = `translateY(${30 * (1 - lg)}px) scale(${mix(.7, 1, lg)})`;
+    $('.name', L).style.letterSpacing = mix(10, 2, clamp(lg)) + 'px'; $('.name', L).style.marginTop = 20 * (1 - lg) + 'px';
+    $('.tag', L).style.opacity = lin(t, 1.15, 1.5); $('.halo', L).style.opacity = clamp(lg) * (1 - .5 * ((t * 1.2) % 1));
+  });
+  $('#s1r').onclick = build; $('#s1n').oninput = build; $('#s1t').oninput = build; build();
+})();
+
+/* ===== 02 登录 ===== */
+(() => {
+  const scr = $('#s2'); scr.append(blobs()); const lay = el('div', 'lay'); scr.append(lay);
+  lay.append(el('div', 'glass', `position:absolute;left:${SW / 2 - 32}px;top:78px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;border-color:rgba(255,255,255,.6)`, NOTE));
+  const card = el('div', 'card glass', '', `<div class="t" style="left:142px;top:26px;transform:translateX(-50%);font-size:24px;font-weight:800">欢迎回来</div>
+    <div class="t" style="left:142px;top:62px;transform:translateX(-50%);font-size:12.5px;color:var(--ink3)">登录后同步你的歌单</div>
+    <div class="fld" style="top:92px"><input value="huaxinren@yemotion.cn" readonly></div>
+    <div class="fld pw" style="top:156px"><input type="password" placeholder="密码"></div>
+    <div class="t err">密码不对，再试一次</div><button class="go">登 录</button>`);
+  lay.append(card);
+  const f = $('.pw', card), inp = $('input', f), err = $('.err', card), btn = $('.go', card);
+  inp.onfocus = () => f.classList.add('on'); inp.onblur = () => f.classList.remove('on');
+  inp.oninput = () => err.classList.remove('on');
+  let st = -1;
+  /* 摇头：衰减正弦 x = A·sin(2π·4.5·t)·e^(−3.2t)，0.9 秒后归零 */
+  const amp = $('#s2a'); amp.oninput = () => ($('#s2av').textContent = amp.value + 'px');
+  btn.onclick = () => {
+    if (inp.value === 'yemotion') { btn.textContent = '✓ 已登录'; err.classList.remove('on'); setTimeout(() => { btn.textContent = '登 录'; inp.value = ''; }, 1600); return; }
+    st = performance.now() / 1000; err.classList.add('on');
+  };
+  ticks.add((dt, now) => { if (st < 0) return; const t = now - st, A = +amp.value;
+    f.style.transform = t > .9 ? '' : `translateX(${A * Math.sin(2 * Math.PI * 4.5 * t) * Math.exp(-3.2 * t)}px)`; if (t > .9) st = -1; });
+})();
+
+/* ===== 03 卡片依次落座 ===== */
+(() => {
+  const scr = $('#s3'); scr.append(blobs()); const lay = el('div', 'lay'); scr.append(lay); homeHeader(lay);
+  const cards = ALBUMS.map((_, i) => { const c = albumCard(i); lay.append(c); return c; });
+  let t0 = performance.now() / 1000 + .3; const g = $('#s3g');
+  g.oninput = () => ($('#s3gv').textContent = g.value + ' 帧');
+  $('#s3r').onclick = () => (t0 = performance.now() / 1000);
+  /* 第 i 张卡片在 i × 间隔 帧后启动弹簧（k 200，c 15）：从上方 45px、后仰 28°、0.86 倍落到原位 */
+  ticks.add((dt, now) => { const t = now - t0, gap = +g.value / 30;
+    cards.forEach((c, i) => { const l = springAt(t - i * gap, 200, 15);
+      c.style.opacity = clamp(l / .35); c.style.transform = `perspective(700px) translateY(${(1 - l) * -45}px) rotateX(${(1 - l) * 28}deg) scale(${mix(.86, 1, l)})`; }); });
+})();
+
+/* ===== 04 共享元素转场 ===== */
+(() => {
+  const scr = $('#s4'); scr.append(blobs());
+  const home = el('div', 'lay home'); scr.append(home); homeHeader(home);
+  const cards = ALBUMS.map((_, i) => { const c = albumCard(i); home.append(c); c.onclick = () => open(i); return c; });
+  const box = el('div', 'box glass'), cov = el('div', 'fly cover'), ttl = el('div', 'fly', 'font-weight:800;white-space:nowrap'), art = el('div', 'fly', 'color:var(--ink3);white-space:nowrap');
+  const boxBg = blobs(); boxBg.style.background = 'transparent'; box.append(boxBg);
+  const ui = el('div', 'ui', '', `<div class="t" style="left:160px;top:56px;transform:translateX(-50%);font-size:13px;color:var(--ink2)">正在播放</div>
+    <div class="bar"><i></i></div><div class="t" style="left:34px;top:470px;font-size:11px;color:var(--ink3)">0:48</div><div class="t" style="right:34px;top:470px;font-size:11px;color:var(--ink3)">3:36</div>
+    <div class="play glass">${PLAY}</div><button class="back" aria-label="返回"></button>`);
+  const trail = el('div', '', 'position:absolute;inset:0;pointer-events:none');
+  scr.append(box, cov, ttl, art, ui, trail); [box, cov, ttl, art].forEach((e) => (e.style.display = 'none'));
+  const P_COVER = { x: 34, y: 96, w: 252, h: 252 }, P_T = { x: 34, y: 372, s: 26 }, P_A = { x: 34, y: 410, s: 14 };
+  const sp = new Spring(240, 27); let idx = -1, drag = 0, x0 = null;
+  const open = (i) => { if (sp.x > .01) return; idx = i; cov.style.backgroundImage = coverBg(i); ttl.textContent = ALBUMS[i].t; art.textContent = ALBUMS[i].a;
+    const c = ALBUMS[i].c; boxBg.style.cssText = `--c1:${c[0]};--c2:${c[1]};--c3:${c[2]};--c4:${c[0]};--spd:10s;background:transparent`;
+    [box, cov, ttl, art].forEach((e) => (e.style.display = '')); cards[i].style.visibility = 'hidden'; sp.t = 1; drawTrail(); };
+  const close = () => (sp.t = 0);
+  $('.back', ui).onclick = close;
+  /* 播放页往右划返回：跟手位移，过 1/3 屏宽或速度够快就关掉 */
+  scr.onpointerdown = (e) => { if (sp.t === 1 && sp.done() && !e.target.closest('.back')) { x0 = e.clientX; scr.setPointerCapture(e.pointerId); } };
+  scr.onpointermove = (e) => { if (x0 !== null) drag = Math.max(0, e.clientX - x0); };
+  scr.onpointerup = scr.onpointercancel = () => { if (x0 === null) return; x0 = null; if (drag > SW / 3) close(); drag = 0; };
+  const R = (r, a, b, t) => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) });
+  const put = (e, r) => Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  const drawTrail = () => { trail.innerHTML = ''; if (!$('#s4t').checked || idx < 0) return; const c = cardRect(idx);
+    const a = [c.x + 68, c.y + 68, P_COVER.x + 126, P_COVER.y + 126], b = [c.x + 40, c.y + 141, P_T.x + 52, P_T.y + 15];
+    trail.innerHTML = `<svg class="trail" width="${SW}" height="${SH}"><rect x="${c.x}" y="${c.y}" width="136" height="164" rx="18" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-dasharray="8 6"/>
+      <path d="M${a[0]},${a[1]} Q${(a[0] + a[2]) / 2 - 30},${(a[1] + a[3]) / 2} ${a[2]},${a[3]}" stroke="#FFC6E0" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M${b[0]},${b[1]} Q${(b[0] + b[2]) / 2 + 60},${(b[1] + b[3]) / 2} ${b[2]},${b[3]}" stroke="#9FD8FF" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`; };
+  $('#s4t').onchange = drawTrail;
+  ticks.add((dt) => {
+    sp.step(dt); if (idx < 0) return;
+    /* 三层错开一点：容器先走，封面晚 5%，标题晚 12%，看起来更像"跟着飞过去" */
+    const p = sp.x, p1 = Math.max(0, p), p2 = Math.max(0, (p - .05) / .95), p3 = Math.max(0, (p - .12) / .88), c = cardRect(idx);
+    const shift = (r) => ({ ...r, x: r.x + drag });
+    put(box, shift(R(0, c, { x: 0, y: 0, w: SW, h: SH }, p1))); box.style.borderRadius = mix(18, drag ? 36 : 0, clamp(p1)) + 'px';
+    boxBg.style.opacity = .85 * clamp(p1);
+    put(cov, shift(R(0, { x: c.x + 8, y: c.y + 8, w: 120, h: 120 }, P_COVER, p2))); cov.style.borderRadius = mix(14, 22, clamp(p2)) + 'px';
+    Object.assign(ttl.style, { left: mix(c.x + 10, P_T.x, p3) + drag + 'px', top: mix(c.y + 131, P_T.y, p3) + 'px', fontSize: mix(14.5, P_T.s, p3) + 'px' });
+    Object.assign(art.style, { left: mix(c.x + 10, P_A.x, p3) + drag + 'px', top: mix(c.y + 148, P_A.y, p3) + 'px', fontSize: mix(10.5, P_A.s, p3) + 'px' });
+    home.style.transform = `scale(${1 - .06 * clamp(p1)})`; home.style.opacity = 1 - .55 * clamp(p1); home.style.filter = p1 > .01 ? `blur(${6 * clamp(p1)}px)` : '';
+    ui.style.opacity = lin(p, .6, 1) * (1 - drag / SW); ui.style.transform = `translateX(${drag}px)`; ui.style.pointerEvents = p > .9 ? 'auto' : 'none';
+    trail.style.opacity = p > .02 ? 1 : 0;
+    if (sp.t === 0 && sp.done()) { [box, cov, ttl, art].forEach((e) => (e.style.display = 'none')); cards[idx].style.visibility = ''; idx = -1; home.style.filter = ''; trail.innerHTML = ''; }
+  });
+})();
+
+/* ===== 05 收藏心形弹跳 ===== */
+(() => {
+  const scr = $('#s5'); scr.append(blobs()); const lay = el('div', 'lay'); scr.append(lay);
+  lay.append(el('div', 't', 'left:30px;top:70px;font-size:24px;font-weight:800', '正在播放'), el('div', 't', 'left:30px;top:106px;font-size:13px;color:var(--ink2)', '点心收藏这张专辑'));
+  const big = el('div', 'big glass', '', `<div class="cover" style="background-image:${coverBg(5)}"></div>
+    <div class="t" style="left:18px;top:258px;font-size:22px;font-weight:800">玻璃心事</div><div class="t" style="left:18px;top:290px;font-size:13px;color:var(--ink3)">Soft Prism</div><button class="hbtn" aria-label="收藏">${HEART}</button>`);
+  lay.append(big);
+  const btn = $('.hbtn', big), path = $('path', btn); let liked = false, t0 = -1;
+  const paint = () => { const c = $('#s5c').value; path.setAttribute('fill', liked ? c : 'none'); path.setAttribute('stroke', liked ? c : 'rgba(255,255,255,.9)'); };
+  $('#s5c').oninput = paint;
+  btn.onclick = () => { liked = !liked; paint(); if (!liked) return; t0 = performance.now() / 1000;
+    /* 8 颗小点沿圆周溅出 */
+    const r = btn.getBoundingClientRect(), s = scr.getBoundingClientRect(), cx = r.left - s.left + 26, cy = r.top - s.top + 26;
+    for (let i = 0; i < 8; i++) { const d = el('div', 'spark', `left:${cx - 3.5}px;top:${cy - 3.5}px;background:${$('#s5c').value}`), a = i / 8 * Math.PI * 2;
+      scr.append(d); d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 46}px) scale(.2)`, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove(); } };
+  /* 心形缩放：前 0.08 先压到 0.88，然后 1 + 0.5·sin(πp)·(1 − 0.3p) 弹起，0.8 秒走完 */
+  ticks.add((dt, now) => { if (t0 < 0) return; const p = clamp((now - t0) / .8);
+    const s = 1 + .5 * Math.sin(Math.PI * p) * (1 - p * .3) - .12 * lin(p, 0, .08) * (1 - lin(p, .08, .2));
+    btn.style.transform = `scale(${s})`; if (p >= 1) { t0 = -1; btn.style.transform = ''; } });
+})();
+</script>
+</body>
+</html>

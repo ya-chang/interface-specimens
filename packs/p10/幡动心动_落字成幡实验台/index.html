@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>幡动心动 · 落字成幡实验台</title>
+<style>
+  :root{--bg:#0B0B0D;--ink:#F4F1EA;--dim:rgba(244,241,234,.55);--line:rgba(244,241,234,.16);--acc:#F2B544}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:22px 28px 6px} h1{font:900 30px/1.2 "Noto Serif SC","Songti SC",SimSun,serif;margin:0;letter-spacing:2px} header p{color:var(--dim);margin:6px 0 0}
+  .wrap{display:grid;grid-template-columns:1fr 340px;gap:18px;padding:16px 28px}
+  canvas{width:100%;aspect-ratio:16/9;background:#0B0B0D;border:1px solid var(--line);border-radius:16px;display:block}
+  .panel{background:#131316;border:1px solid var(--line);border-radius:16px;padding:16px}
+  .panel h3{margin:14px 0 6px;font-size:14px;color:var(--dim);font-weight:600} .panel h3:first-child{margin-top:0}
+  textarea{width:100%;height:96px;background:#0E0E10;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:18px/1.5 "Noto Serif SC",SimSun,serif;resize:vertical}
+  button{background:#1C1C20;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:3px 2px;cursor:pointer;font:inherit} button:hover{border-color:var(--acc)} button.main{background:var(--acc);color:#1A1408;border:none;font-weight:700}
+  label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);margin-top:6px} input[type=range]{width:100%}
+  select{background:#0E0E10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px}
+  section.doc{padding:6px 28px 40px;max-width:1100px} section.doc h2{font:900 24px "Noto Serif SC",SimSun,serif;margin:28px 0 8px} code,pre{font-family:Consolas,monospace;background:#141417;border-radius:6px} pre{padding:14px;overflow:auto;border:1px solid var(--line)} code{padding:1px 5px}
+  .acc{color:var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>幡动 · 心动 —— 落字成幡实验台</h1><p>字落下 → 拂尘（或发簪）扫断 → 字飞回、挂成一面幡 → 起风摇摆 → 风停幡静。改字、调参数，做你自己的版本。</p></header>
+<div class="wrap">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div class="panel">
+    <h3>落下的字（每行一串，从右往左排）</h3>
+    <textarea id="src">身是菩提树
+心如明镜台
+时时勤拂拭
+勿使惹尘埃</textarea>
+    <h3>挂上的字（行数、字数和上面一致）</h3>
+    <textarea id="dst">菩提本无树
+明镜亦非台
+本来无一物
+何处惹尘埃</textarea>
+    <h3>播放</h3>
+    <button class="main" id="play">▶ 播放全程</button><button id="wind">起风 / 停风</button><button id="reset">重来</button>
+    <label>扫断方式 <select id="mode"><option value="dust">拂尘（整片扫开）</option><option value="pin">发簪（越近推得越远）</option></select></label>
+    <h3>参数</h3>
+    <label>下落错开（帧/列）<span id="v_stag">7</span></label><input id="stag" type="range" min="0" max="20" value="7">
+    <label>飞回时长（帧）<span id="v_fly">28</span></label><input id="fly" type="range" min="8" max="60" value="28">
+    <label>风力 A（弧度×100）<span id="v_amp">22</span></label><input id="amp" type="range" min="0" max="60" value="22">
+    <label>摆动频率（Hz×100）<span id="v_hz">42</span></label><input id="hz" type="range" min="10" max="120" value="42">
+    <label>相位错开 φ（每串）<span id="v_ph">100</span></label><input id="ph" type="range" min="0" max="100" value="100">
+    <label>越往下越大（每字 %）<span id="v_deep">12</span></label><input id="deep" type="range" min="0" max="40" value="12">
+    <label>强调色 <input id="acc" type="color" value="#F2B544"></label>
+    <label><span>幡布</span><input id="silk" type="checkbox" checked></label>
+    <label><span>颗粒 + 暗角</span><input id="post" type="checkbox" checked></label>
+  </div>
+</div>
+<section class="doc">
+  <h2>五步原理</h2>
+  <p><b>① 字即粒子</b>：每个字是一个对象 <code>{ch, x, y, alpha, color}</code>，不是一张图。</p>
+  <p><b>② 下落</b>：第 c 列第 k 行的开始时间 <code>start = fall + c × 错开 + k × 2.5</code>，位置用弹簧 <code>1 - e^(-ζωt)(cos ω_d t + …)</code>，有一点回弹。</p>
+  <p><b>③ 打断</b>：拂尘/发簪是一条从左往右扫的线。扫到某个字的那一刻给它一个速度；发簪模式下推力 <code>F = 1 / (1 + (d/150)²)</code>，d 是字到线的距离，所以近处飞走、远处只是掉落。之后按阻尼 + 重力积分。</p>
+  <p><b>④ 重组</b>：每个字事先分到幡上的一个格子，从当前散落点 <code>mix(散落点, 目标格, ease(u))</code> 飞回去，路上抬起一段弧线，过半时换成新字。各列错开出发。</p>
+  <p><b>⑤ 摆动</b>：每串挂在横杆的一个点上，第 j 段的角度 <code>θ = W · A · ((1 + 0.12j) · sin(2π·f·t + φ_c − 0.45j) + 0.45)</code>。W 是风的包络：起风时 0→1，停风时按 <code>e^(−t/0.53s)</code> 衰减到 0 —— 风停了，幡也停了。最后加颗粒、暗角和一点光晕。</p>
+  <h2>用到你的项目里</h2>
+  <p>本页的 <code>&lt;script&gt;</code> 就是完整的 Canvas 版实现（约 200 行，无依赖）。视频里用的是 Remotion 版 <code>hang.tsx</code>，同样的公式按帧计算，适合导出视频。</p>
+  <h2>许可</h2>
+  <p>代码作者：<span class="acc">画心人（simot0etf）</span>。可自由学习、修改、用于个人与商业项目；转载分享请注明出处。诗句出自《六祖坛经·行由品》。</p>
+</section>
+<script>
+const cv = document.getElementById('cv'), g = cv.getContext('2d'), $ = (id) => document.getElementById(id);
+const P = {stag: 7, fly: 28, amp: 0.22, hz: 0.42, ph: 1, deep: 0.12};
+['stag', 'fly', 'amp', 'hz', 'ph', 'deep'].forEach((k) => $(k).oninput = () => { const v = +$(k).value; $('v_' + k).textContent = v; P[k] = k === 'stag' || k === 'fly' ? v : v / 100; });
+const NEVER = 1e9, clamp = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, t) => a + (b - a) * t;
+const ease = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const spring = (f, s, k = 95, c = 9) => { if (f < s) return 0; const t = (f - s) / 30, w0 = Math.sqrt(k), z = c / (2 * w0), wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); };
+const SRC = {cx: 960, top: 250, colGap: 230, rowGap: 118, size: 62}, DST = {cx: 960, top: 150, colGap: 150, rowGap: 104, size: 70};
+let T = {fall: 10, cut: NEVER, cutDur: 22, regroup: NEVER, wind0: NEVER, wind1: NEVER}, t0 = performance.now(), windOn = false;
+const lines = (id) => $(id).value.split('\n').map((s) => s.trim()).filter(Boolean);
+const colX = (L, n, c) => L.cx + ((n - 1) / 2 - c) * L.colGap;
+const fallStart = (c, k) => T.fall + c * P.stag + k * 2.5, regStart = (c, k) => T.regroup + c * 6 + k * 2.5;
+const hitTime = (x) => T.cut + T.cutDur * clamp((x + 250) / 2420);
+const pinY = (x) => 500 + ((x - 960) / 2420) * 420;
+const windW = (f) => { if (f < T.regroup) return 0; const hang = clamp((f - T.regroup - 40) / 30) * 0.12; const up = (x) => Math.max(hang, x < T.wind0 ? 0 : ease(x, T.wind0, T.wind0 + 30)); return f < T.wind1 ? up(f) : up(T.wind1) * Math.exp(-(f - T.wind1) / 16); };
+const segA = (c, j, f) => windW(f) * P.amp * ((1 + P.deep * j) * Math.sin(2 * Math.PI * P.hz * f / 30 + rnd(c * 3.7) * Math.PI * 2 * P.ph - 0.45 * j) + 0.45);
+function chain(dst, c, f) { const n = dst.length, rows = dst[c].length, pts = [[colX(DST, n, c), DST.top]];
+  for (let j = 0; j <= rows; j++) { const len = j === 0 ? DST.rowGap * .95 : j === rows ? DST.rowGap * .7 : DST.rowGap, a = segA(c, j, f), p = pts[pts.length - 1]; pts.push([p[0] + Math.sin(a) * len, p[1] + Math.cos(a) * len]); } return pts; }
+function srcPos(src, c, k, f) { const i = c * 17 + k; return [colX(SRC, src.length, c) + 7 * Math.sin(f * .03 + i), SRC.top + k * SRC.rowGap + 5 * Math.sin(f * .021 + i * 1.7)]; }
+function scatter(src, c, k, f) {
+  const s = fallStart(c, k), sp = spring(f, s), [sx, sy] = srcPos(src, c, k, f), y0 = sy - (1 - sp) * (720 + 30 * k), a0 = clamp((f - s) / 6), h = hitTime(sx);
+  if (f < h) return {x: sx, y: y0, r: 0, a: a0};
+  const i = c * 31 + k * 7, dt = (f - h) / 30, [hx, hy] = srcPos(src, c, k, h), pin = $('mode').value === 'pin';
+  const F = pin ? 1 / (1 + ((hy - pinY(hx)) / 150) ** 2) : .6 + .4 * rnd(i);
+  const vx = (pin ? 250 + 650 * F : 420 + 1300 * F) * (.7 + .6 * rnd(i + 1)), vy = (rnd(i + 2) - .62) * 620 * F, e = (1 - Math.exp(-1.5 * dt)) / 1.5, gr = pin ? 420 : 150;
+  return {x: hx + vx * e, y: hy + vy * e + .5 * gr * dt * dt * .6, r: (rnd(i + 3) - .5) * 4.5 * F * e, a: a0};
+}
+function draw() {
+  const f = (performance.now() - t0) / 1000 * 30, src = lines('src'), dst = lines('dst'), acc = $('acc').value, n = dst.length;
+  g.fillStyle = '#0B0B0D'; g.fillRect(0, 0, 1920, 1080);
+  // dust
+  if (T.cut === NEVER || f < T.cut + T.cutDur + 60) for (let i = 0; i < 200; i++) {
+    const x0 = rnd(i * 2.1 + 9) * 1920, sp = 25 + 55 * rnd(i * 3.3), t = (f - T.fall + 40) / 30; let x = x0 + 18 * Math.sin(t * .8 + i), y = ((rnd(i * 5.9) * 1150 + sp * t) % 1150) - 40, a = (.12 + .4 * rnd(i * 7.1)) * clamp((f - T.fall + 20) / 30);
+    const h = hitTime(x0); if (f > h) { const dt = (f - h) / 30, e = (1 - Math.exp(-1.2 * dt)) / 1.2; x += (900 + 900 * rnd(i)) * e; a *= 1 - clamp(dt / 1.4); }
+    if (a > .01) { g.globalAlpha = a; g.fillStyle = '#F4F1EA'; g.beginPath(); g.arc(x, y, .8 + 2.4 * rnd(i * 1.3), 0, 7); g.fill(); }
+  }
+  g.globalAlpha = 1;
+  // bar, strings, silk, beads
+  const barK = ease(f, T.regroup - 16, T.regroup + 8);
+  if (barK > 0) {
+    const xs = dst.map((_, c) => colX(DST, n, c)), half = (Math.abs(xs[0] - xs[n - 1]) / 2 + DST.colGap * .55) * barK;
+    dst.forEach((col, c) => { const k = clamp((f - regStart(c, 0)) / 14); if (k <= 0) return; const pts = chain(dst, c, f);
+      if ($('silk').checked) { const w = DST.colGap * .34; g.beginPath(); pts.slice(0, -1).forEach(([x, y], j) => { const a = segA(c, Math.max(0, j - 1), f); g.lineTo(x - Math.cos(a) * w, y + Math.sin(a) * w); }); pts.slice(0, -1).reverse().forEach(([x, y], j2) => { const j = pts.length - 2 - j2, a = segA(c, Math.max(0, j - 1), f); g.lineTo(x + Math.cos(a) * w, y - Math.sin(a) * w); }); g.closePath(); g.globalAlpha = k; g.fillStyle = 'rgba(244,241,234,.045)'; g.fill(); g.strokeStyle = 'rgba(244,241,234,.09)'; g.stroke(); }
+      g.globalAlpha = k; g.strokeStyle = 'rgba(244,241,234,.42)'; g.lineWidth = 1.4; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.stroke();
+      const last = regStart(c, col.length - 1) + P.fly, bk = ease(f, last - 4, last + 6); const b = pts[pts.length - 1];
+      if (bk > 0) { g.globalAlpha = bk; g.fillStyle = acc; g.shadowColor = acc; g.shadowBlur = 20; g.beginPath(); g.arc(b[0], b[1], 9.5, 0, 7); g.fill(); g.shadowBlur = 0; } });
+    g.globalAlpha = 1; g.fillStyle = '#E9E4D8'; g.fillRect(DST.cx - half, DST.top - 16, half * 2, 13); g.fillStyle = acc; g.fillRect(DST.cx - half, DST.top - 4, half * 2, 3);
+  }
+  // glyphs
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  src.forEach((col, c) => [...col].forEach((ch0, k) => {
+    if (f < fallStart(c, k)) return;
+    const sc = scatter(src, c, k, f), r = regStart(c, k), u = ease(f, r, r + P.fly), d = dst[c] && [...dst[c]][k];
+    let x = sc.x, y = sc.y, rot = sc.r, a = sc.a, ch = ch0, size = SRC.size, color = 'rgba(244,241,234,.72)', glow = 0;
+    if (u > 0 && d) { const p = chain(dst, c, f)[k + 1]; x = mix(sc.x, p[0], u); y = mix(sc.y, p[1], u) - 110 * Math.sin(Math.PI * u); rot = mix(sc.r, 0, u); a = mix(sc.a, 1, u); size = mix(SRC.size, DST.size, u) * (1 - .3 * Math.sin(Math.PI * u));
+      if (u > .5) { ch = d; const lastRow = k === [...dst[c]].length - 1; color = lastRow ? acc : '#F4F1EA'; glow = lastRow ? 1 : 0; } }
+    else if (T.regroup >= NEVER && T.cut < NEVER) { a *= 1 - clamp((f - T.cut - T.cutDur - 90) / 20); }
+    g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = a; g.font = `600 ${size}px "Noto Serif SC","Songti SC",SimSun,serif`; g.fillStyle = color; g.shadowColor = glow ? color : 'rgba(0,0,0,.6)'; g.shadowBlur = glow ? 18 : 10; g.fillText(ch, 0, 0); g.restore();
+  }));
+  // sweep
+  const su = (f - T.cut) / T.cutDur;
+  if (su > -.05 && su < 1.08) { const x = mix(-250, 2170, su); g.globalAlpha = 1;
+    if ($('mode').value === 'pin') { const y = pinY(x), an = Math.atan2(420, 2420), bx = x - Math.cos(an) * 380, by = y - Math.sin(an) * 380; g.strokeStyle = '#E9E4D8'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx, by); g.lineTo(x, y); g.stroke(); g.fillStyle = acc; g.beginPath(); g.arc(bx + 30, by + 5, 18, 0, 7); g.fill(); }
+    else { const top = SRC.top - 120, bot = SRC.top + SRC.rowGap * 5 + 80; g.strokeStyle = 'rgba(244,241,234,.35)'; g.lineWidth = 1.4; for (let j = 0; j < 46; j++) { const v = j / 45, yb = mix(top + 90, bot, v), xb = x - 170 - 90 * Math.sin(Math.PI * v) - 30 * rnd(j); g.beginPath(); g.moveTo(x + 40, top + 40); g.quadraticCurveTo(x - 40, mix(top, bot, v * .6), xb, yb); g.stroke(); } g.strokeStyle = '#C9B48A'; g.lineWidth = 9; g.beginPath(); g.moveTo(x + 40, top + 40); g.lineTo(x + 150, top - 140); g.stroke(); } }
+  // post
+  if ($('post').checked) { const v = g.createRadialGradient(960, 486, 500, 960, 486, 1150); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); g.globalAlpha = 1; g.fillStyle = v; g.fillRect(0, 0, 1920, 1080);
+    g.globalAlpha = .06; for (let i = 0; i < 2500; i++) { g.fillStyle = Math.random() > .5 ? '#fff' : '#000'; g.fillRect(Math.random() * 1920, Math.random() * 1080, 2, 2); } g.globalAlpha = 1; }
+  requestAnimationFrame(draw);
+}
+function play() { t0 = performance.now(); windOn = true; T = {fall: 14, cut: 118, cutDur: 22, regroup: 150, wind0: 262, wind1: 352}; }
+$('play').onclick = play;
+$('reset').onclick = () => { t0 = performance.now(); windOn = false; T = {fall: 10, cut: NEVER, cutDur: 22, regroup: NEVER, wind0: NEVER, wind1: NEVER}; };
+cv.onclick = () => { const f = (performance.now() - t0) / 1000 * 30; if (T.cut === NEVER) { T.cut = f; T.regroup = f + 32; } };
+$('wind').onclick = () => { const f = (performance.now() - t0) / 1000 * 30; if (T.regroup === NEVER) { play(); return; } if (f < T.wind1 && f >= T.wind0) { T.wind1 = f; } else { T.wind0 = f; T.wind1 = NEVER; } };
+play(); draw();
+</script>
+</body>
+</html>

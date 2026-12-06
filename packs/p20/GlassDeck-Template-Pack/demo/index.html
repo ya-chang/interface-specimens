@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的想法 · 毛玻璃 × 液态玻璃 演示模板</title>
+<style>
+/* =========================================================
+   GlassDeck 演示模板 v1.0 · 画心人
+   一个文件、不联网、不依赖任何库。改文字就能用。
+   ← → / PageUp PageDown / 空格 翻页；右上角切换配色。
+   ========================================================= */
+:root{
+  --c1:#4C6BFF; --c2:#FF5E9A; --c3:#3FE0F0; --c4:#1C2266;
+  --ink:#fff; --ink2:rgba(255,255,255,.72); --ink3:rgba(255,255,255,.45);
+  --bg:#0B0C14; --r:32px;
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font)}
+body{overflow:hidden}
+
+/* ---------- 背景：流动光斑（毛玻璃要好看，后面必须有东西可以模糊） ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--c4),var(--bg) 78%);transition:background 1s}
+.blob{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.75;filter:blur(10px);transition:background 1s}
+.blob.a{background:radial-gradient(circle,var(--c1),transparent 68%);animation:driftA 22s ease-in-out infinite alternate}
+.blob.b{background:radial-gradient(circle,var(--c2),transparent 68%);animation:driftB 26s ease-in-out infinite alternate}
+.blob.c{background:radial-gradient(circle,var(--c3),transparent 68%);animation:driftC 30s ease-in-out infinite alternate}
+@keyframes driftA{from{transform:translate(-30vw,-20vh)}to{transform:translate(40vw,30vh)}}
+@keyframes driftB{from{transform:translate(50vw,-10vh)}to{transform:translate(-10vw,50vh)}}
+@keyframes driftC{from{transform:translate(10vw,60vh)}to{transform:translate(30vw,-20vh)}}
+.vignette{position:fixed;inset:0;background:radial-gradient(circle,transparent 55%,rgba(0,0,0,.42));pointer-events:none}
+
+/* ---------- 毛玻璃 ---------- */
+.glass{
+  background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.14) 45%,rgba(255,255,255,.08));
+  -webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);
+  border:1px solid rgba(255,255,255,.38);border-radius:var(--r);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.63),0 24px 60px rgba(0,0,0,.28);
+}
+/* ---------- 液态玻璃：毛玻璃 + 彩色折射边 + 跟随鼠标的高光 + 倾斜 ---------- */
+.liquid{position:relative;--mx:30%;--my:20%;--hl:.25;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s;transform-style:preserve-3d}
+.liquid::before{ /* 彩色折射边 */
+  content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;opacity:.75;
+  background:conic-gradient(from var(--rim,0deg),rgba(255,255,255,.9),rgba(120,200,255,.5),rgba(255,140,220,.45),rgba(255,255,255,.15),rgba(255,230,140,.5),rgba(255,255,255,.9));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  animation:rim 8s linear infinite;
+}
+.liquid::after{ /* 高光 */
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,var(--hl)),transparent 55%);
+}
+@property --rim{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes rim{to{--rim:360deg}}
+
+/* ---------- 版式 ---------- */
+.deck{position:relative;height:100vh;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+.slide{min-height:100vh;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 6vw 64px;gap:28px}
+.kicker{font:600 14px/1 ui-monospace,Consolas,monospace;letter-spacing:.3em;color:var(--ink3);text-transform:uppercase}
+h1{font-size:clamp(40px,7vw,92px);font-weight:800;letter-spacing:-.02em;text-align:center}
+h2{font-size:clamp(28px,4.4vw,52px);font-weight:800;text-align:center}
+.sub{font-size:clamp(16px,2vw,22px);color:var(--ink2);text-align:center;max-width:720px;line-height:1.6}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:12px 26px;border-radius:999px;font-weight:700}
+.row{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;width:100%;max-width:1100px}
+
+/* 顶栏 */
+.bar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px;width:min(92vw,980px)}
+.bar .dots i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.bar .url{font-weight:700;font-size:15px}
+.bar .tag{color:var(--ink2);font-weight:700;font-size:15px}
+.bar .pals{margin-left:auto;display:flex;gap:8px}
+.bar .pals button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer}
+.nav{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:10px}
+.nav a{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.3);transition:.3s}
+.nav a.on{background:#fff;height:26px;border-radius:5px}
+
+/* 01 信息卡 */
+.card{width:min(100%,330px);padding:28px;min-height:220px;display:flex;flex-direction:column;gap:10px}
+.card .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.card .t{font-size:22px;font-weight:800}
+.card .v{font:800 64px/1 system-ui,sans-serif;letter-spacing:-.03em}
+.card .c{color:var(--ink2);font-size:16px}
+
+/* 02 流程图 */
+.flow{position:relative;width:min(100%,1000px);height:440px}
+.flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.flow .edge{fill:none;stroke:rgba(255,255,255,.28);stroke-width:3;stroke-dasharray:8 10}
+.flow .lit{fill:none;stroke:#BFF4FF;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 8px #7FE8FF);stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease,stroke .3s}
+.flow .lit.on{stroke-dashoffset:0}
+.node{position:absolute;width:170px;height:84px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:19px;border-radius:26px;cursor:pointer;user-select:none}
+.node .d{position:absolute;top:-34px;left:50%;transform:translateX(-50%) scale(.6);opacity:0;padding:4px 12px;border-radius:14px;background:rgba(255,255,255,.18);font-size:13px;white-space:nowrap;transition:.4s cubic-bezier(.3,1.6,.5,1)}
+.node.on{box-shadow:0 0 40px rgba(127,216,255,.55),inset 0 1.5px 0 rgba(255,255,255,.7)}
+.node.on .d{opacity:1;transform:translateX(-50%) scale(1)}
+.node.bad{animation:bad .9s ease-in-out infinite;border-color:#FF4D5E}
+.node.bad .d{background:#FF4D5E}
+@keyframes bad{50%{box-shadow:0 0 50px #FF4D5E;transform:translate(-50%,-50%) scale(1.06)}}
+.packet{fill:#BFF4FF;filter:drop-shadow(0 0 6px #7FE8FF)}
+
+/* 03 动效 */
+.demo{width:min(100%,330px);height:230px;padding:22px;overflow:hidden}
+.demo .lb{font:600 12px ui-monospace,Consolas,monospace;color:var(--ink3);letter-spacing:.15em}
+.btn{margin:48px auto 0;display:block;padding:18px 40px;border:none;border-radius:999px;font:800 20px var(--font);color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,rgba(120,150,255,.92),rgba(160,110,255,.92));box-shadow:0 14px 34px rgba(100,110,255,.5),inset 0 2px 0 rgba(255,255,255,.6)}
+.btn.boing{animation:boing .7s cubic-bezier(.3,1.7,.5,1)}
+@keyframes boing{0%{transform:scale(1.08,.86)}100%{transform:scale(1,1)}}
+.list{position:relative;margin-top:16px;height:150px}
+.list div{position:absolute;left:0;right:0;height:36px;border-radius:12px;background:rgba(255,255,255,.18);transition:all .55s cubic-bezier(.3,1.25,.5,1);cursor:pointer;padding:8px 14px;font-weight:700;font-size:14px}
+.list .hero{background:linear-gradient(120deg,rgba(255,94,154,.85),rgba(155,107,255,.85))}
+.list.open .hero{top:0!important;height:150px;font-size:26px;padding:20px}
+.list.open div:not(.hero){opacity:0}
+.sk{margin-top:18px;display:flex;gap:14px;align-items:center}
+.sk .av{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);flex:none;transition:background .4s}
+.sk .ln{height:16px;border-radius:8px;margin:8px 0;background:linear-gradient(90deg,rgba(255,255,255,.12) 30%,rgba(255,255,255,.4) 50%,rgba(255,255,255,.12) 70%);background-size:300% 100%;animation:shine 1.2s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk .real{display:none}
+.sk.done .ln{display:none}.sk.done .real{display:block;animation:up .45s ease both}.sk.done .av{background:linear-gradient(135deg,#3FE0F0,#4C8DFF)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+
+/* 04 数据 */
+.chart{width:min(100%,760px);padding:32px}
+.chart .num{font:800 clamp(48px,8vw,96px)/1 system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4%;height:260px;margin-top:20px;padding:0 2%}
+.bars .g{flex:1;display:flex;align-items:flex-end;gap:6px;height:100%;position:relative}
+.bars .g span{flex:1;border-radius:10px 10px 6px 6px;height:0;transition:height .9s cubic-bezier(.3,1.3,.5,1)}
+.bars .b0{background:rgba(255,255,255,.32);flex:0!important;transition:height .9s cubic-bezier(.3,1.3,.5,1),flex .5s}
+.bars .b1{background:linear-gradient(180deg,var(--c3),rgba(76,141,255,.5));box-shadow:0 0 24px rgba(63,224,240,.35)}
+.bars.cmp .b0{flex:1!important}
+.bars .g em{position:absolute;bottom:-26px;left:0;right:0;text-align:center;font-style:normal;font-size:13px;color:var(--ink2)}
+.delta{opacity:0;transform:scale(.5);transition:.5s cubic-bezier(.3,1.6,.5,1);background:linear-gradient(135deg,#3DDC97,#18B8A0);box-shadow:0 0 40px rgba(61,220,151,.5)}
+.delta.on{opacity:1;transform:scale(1)}
+
+/* 05 改前改后 */
+.cmpbox{position:relative;width:min(100%,560px);aspect-ratio:4/5;border-radius:28px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.4),0 30px 80px rgba(0,0,0,.5);user-select:none;touch-action:none}
+.cmpbox .layer{position:absolute;inset:0}
+.wire{background:#fff;background-image:linear-gradient(#EEF0F3 2px,transparent 2px),linear-gradient(90deg,#EEF0F3 2px,transparent 2px);background-size:40px 40px}
+.wire i,.final i{position:absolute;border-radius:12px}
+.wire i{border:2px solid #9AA0AC;background:#F4F5F7}
+.final{background:#0E1022;clip-path:inset(0 0 0 var(--p,50%))}
+.final .glow{position:absolute;inset:-20%;background:radial-gradient(circle at 30% 30%,var(--c2),transparent 50%),radial-gradient(circle at 70% 70%,var(--c1),transparent 55%);filter:blur(20px);opacity:.8}
+.final .ball{position:absolute;left:36%;top:12%;width:28%;aspect-ratio:3/4;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#E9ECF5 25%,#9AA6C8 70%,#5A6488);box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.handle{position:absolute;top:0;bottom:0;left:var(--p,50%);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 16px #fff;cursor:ew-resize}
+.handle b{position:absolute;top:50%;left:50%;width:56px;height:56px;margin:-28px;border-radius:50%;display:grid;place-items:center;color:#222;font-size:22px}
+.tagL,.tagR{position:absolute;top:16px;padding:6px 16px;border-radius:16px;font-weight:800;color:#fff;font-size:15px}
+.tagL{left:16px;background:#5C6270}.tagR{right:16px;background:linear-gradient(135deg,#FF8A3D,#FF5E9A)}
+
+/* 06 作者 */
+.author{padding:36px 48px;text-align:center}
+.author .n{font-size:40px;font-weight:800;letter-spacing:.1em;margin-top:8px}
+.hint{font-size:13px;color:var(--ink3)}
+@media (max-width:640px){.flow{height:620px}.node{width:130px;height:70px;font-size:16px}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
+<div class="vignette"></div>
+
+<div class="bar glass">
+  <span class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></span>
+  <span class="url">🔗 my-idea.page</span><span class="tag" id="tag">#首页</span>
+  <span class="pals" id="pals"></span>
+</div>
+<nav class="nav" id="nav"></nav>
+
+<main class="deck" id="deck">
+  <!-- 00 首页 -->
+  <section class="slide" data-tag="#首页">
+    <div class="kicker">00 · Idea</div>
+    <h1>新首页方案</h1>
+    <p class="sub">这一页就是你的 PPT。把标题、数据、结论改成你自己的，发一个链接就行，手机电脑都能打开。</p>
+    <div class="pill glass liquid">按 → 或滚动翻页</div>
+  </section>
+
+  <!-- 01 信息卡 -->
+  <section class="slide" data-tag="#颜值">
+    <div class="kicker">01 · Cards</div>
+    <h2>每张卡片，一个要点</h2>
+    <div class="row">
+      <div class="card glass liquid"><div class="ic" style="background:rgba(61,220,151,.25)">📈</div><div class="t">转化率</div><div class="v" data-count="38" data-fmt="+{}%">+0%</div><div class="c">新首页让下单更快</div></div>
+      <div class="card glass liquid"><div class="ic" style="background:rgba(255,94,154,.25)">♥</div><div class="t">满意度</div><div class="v" data-count="4.9" data-dec="1">0.0</div><div class="c">评价里最多的词：好看</div></div>
+      <div class="card glass liquid"><div class="ic" style="background:rgba(63,224,240,.25)">⏱</div><div class="t">加载时间</div><div class="v" data-count="0.8" data-dec="1" data-fmt="{}s">0.0s</div><div class="c">比上一版快一倍</div></div>
+    </div>
+    <p class="hint">鼠标移到卡片上：高光跟着走，卡片朝你倾斜</p>
+  </section>
+
+  <!-- 02 流程图 -->
+  <section class="slide" data-tag="#流程">
+    <div class="kicker">02 · Flow</div>
+    <h2>整条链路，一屏讲完</h2>
+    <div class="flow" id="flow"><svg id="flowSvg"></svg></div>
+    <div class="row">
+      <button class="pill glass liquid" id="run" style="color:#fff;border:none;cursor:pointer;font:700 16px var(--font)">▶ 点一下「用户下单」</button>
+      <button class="pill glass liquid" id="mark" style="color:#fff;border:none;cursor:pointer;font:700 16px var(--font)">⚠ 标出瓶颈</button>
+    </div>
+  </section>
+
+  <!-- 03 动效 -->
+  <section class="slide" data-tag="#动效">
+    <div class="kicker">03 · Motion</div>
+    <h2>不用录屏，直接演示</h2>
+    <div class="row">
+      <div class="demo glass liquid"><div class="lb">01 按钮回弹 · 点我</div><button class="btn" id="btn">立即体验</button></div>
+      <div class="demo glass liquid"><div class="lb">02 页面转场 · 点紫色那条</div>
+        <div class="list" id="list"><div style="top:0">首页</div><div class="hero" style="top:48px">详情页</div><div style="top:96px">设置</div></div></div>
+      <div class="demo glass liquid"><div class="lb">03 加载过渡 · 点我重播</div>
+        <div class="sk" id="sk"><div class="av"></div><div style="flex:1"><div class="ln" style="width:90%"></div><div class="ln" style="width:60%"></div>
+          <div class="real"><div style="font-size:24px;font-weight:800">画心人</div><div style="color:var(--ink2);margin-top:6px">内容已加载 · 0.8s</div></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- 04 数据 -->
+  <section class="slide" data-tag="#数据">
+    <div class="kicker">04 · Data</div>
+    <div class="chart glass liquid">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div><div style="color:var(--ink2)">本月订单</div><div class="num" id="num">0</div></div>
+        <div class="pill delta" id="delta">▲ +46%</div>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div style="height:30px"></div>
+    </div>
+    <button class="pill glass liquid" id="cmpBtn" style="color:#fff;border:none;cursor:pointer;font:700 16px var(--font)">⇄ 前后对比</button>
+  </section>
+
+  <!-- 05 改前改后 -->
+  <section class="slide" data-tag="#对比">
+    <div class="kicker">05 · Before / After</div>
+    <h2>改前改后，一拖就懂</h2>
+    <div class="cmpbox" id="cmp">
+      <div class="layer wire">
+        <i style="left:6%;top:4%;right:6%;height:7%"></i><i style="left:6%;top:15%;right:6%;height:42%"></i>
+        <i style="left:6%;top:61%;width:55%;height:6%"></i><i style="left:6%;top:70%;width:38%;height:4%"></i>
+        <i style="left:6%;top:78%;width:34%;height:8%;border-radius:40px"></i>
+        <svg style="position:absolute;left:6%;top:15%;width:88%;height:42%" preserveAspectRatio="none" viewBox="0 0 10 10"><path d="M0 0L10 10M10 0L0 10" stroke="#C9CCD3" stroke-width=".08"/></svg>
+      </div>
+      <div class="layer final">
+        <div class="glow"></div>
+        <i class="glass" style="left:6%;top:4%;right:6%;height:7%;border-radius:40px"></i>
+        <i class="glass" style="left:6%;top:15%;right:6%;height:42%;border-radius:24px"></i>
+        <div class="ball"></div>
+        <div style="position:absolute;left:6%;top:60%;font:800 clamp(24px,4.4vw,40px) system-ui">YePods Air</div>
+        <div style="position:absolute;left:6%;top:70%;color:var(--ink2)">安静，刚刚好 · ¥1,299</div>
+        <div style="position:absolute;left:6%;top:78%;padding:12px 26px;border-radius:40px;background:linear-gradient(135deg,#FF8A3D,#FF5E9A);font-weight:800">立即购买</div>
+      </div>
+      <span class="tagL">改前</span><span class="tagR">改后</span>
+      <div class="handle" id="handle"><b class="glass">⇆</b></div>
+    </div>
+  </section>
+
+  <!-- 06 作者 -->
+  <section class="slide" data-tag="#作者">
+    <div class="kicker">06 · Author</div>
+    <div class="author glass liquid">
+      <div style="color:var(--ink2)">毛玻璃 × 液态玻璃 · 演示模板</div>
+      <div class="n">画心人（simot0etf）</div>
+      <p class="sub" style="margin-top:12px">用法问题、定制需求，欢迎找我。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- 配色：改这里就能换整套风格 ---------- */
+const PALS = {
+  极光: ['#4C6BFF', '#FF5E9A', '#3FE0F0', '#1C2266'],
+  日落: ['#FF8A3D', '#FF5E9A', '#FFC24D', '#3B1E3E'],
+  深海: ['#2440FF', '#00C2FF', '#9B5CFF', '#0E1A4A'],
+  薄荷: ['#3DDC97', '#3FD8FF', '#6A7BFF', '#0F2E36'],
+};
+const root = document.documentElement, palBox = document.getElementById('pals');
+Object.entries(PALS).forEach(([name, c]) => {
+  const b = document.createElement('button'); b.title = name; b.style.background = `linear-gradient(135deg,${c[0]},${c[1]})`;
+  b.onclick = () => c.forEach((v, i) => root.style.setProperty(`--c${i + 1}`, v));
+  palBox.appendChild(b);
+});
+
+/* ---------- 翻页 + 顶栏标签 + 侧边圆点 ---------- */
+const deck = document.getElementById('deck'), slides = [...document.querySelectorAll('.slide')], nav = document.getElementById('nav'), tag = document.getElementById('tag');
+slides.forEach((s, i) => { const a = document.createElement('a'); a.href = '#'; a.onclick = (e) => { e.preventDefault(); go(i); }; nav.appendChild(a); });
+const cur = () => Math.round(deck.scrollTop / innerHeight);
+const go = (i) => deck.scrollTo({top: Math.max(0, Math.min(slides.length - 1, i)) * innerHeight});
+addEventListener('keydown', (e) => {
+  if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur() + 1); }
+  if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur() - 1); }
+});
+const seen = new Set();
+let io;
+
+/* ---------- 液态玻璃：高光跟随 + 倾斜 ---------- */
+document.querySelectorAll('.liquid').forEach((el) => {
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%'); el.style.setProperty('--hl', .55);
+    el.style.transform = `perspective(1000px) rotateY(${(x - .5) * 10}deg) rotateX(${(.5 - y) * 10}deg) scale(1.03)`;
+  });
+  el.addEventListener('pointerleave', () => { el.style.transform = ''; el.style.setProperty('--hl', .25); });
+});
+
+/* ---------- 数字滚动 ---------- */
+const countUp = (el, to, dec = 0, fmt = '{}', ms = 1200) => {
+  const t0 = performance.now();
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / ms), v = to * (1 - Math.pow(1 - p, 3));
+    el.textContent = fmt.replace('{}', dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
+/* ---------- 02 流程图 ---------- */
+const NODES = [['🛒 用户下单', '1,284 单', 18, 20], ['💳 支付', '2.1 秒', 50, 45], ['📦 仓库', '拣货 3 小时', 82, 20], ['🚚 物流', '48 小时', 66, 82], ['✅ 签收', '好评 98%', 30, 82]];
+const flow = document.getElementById('flow'), svg = document.getElementById('flowSvg');
+const nodeEls = NODES.map(([t, d, x, y]) => {
+  const n = document.createElement('div'); n.className = 'node glass liquid'; n.style.left = x + '%'; n.style.top = y + '%';
+  n.innerHTML = `<span>${t}</span><span class="d">${d}</span>`; flow.appendChild(n); return n;
+});
+let edges = [];
+const drawEdges = () => {
+  const W = flow.clientWidth, H = flow.clientHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
+  edges = NODES.slice(0, -1).map((a, i) => {
+    const b = NODES[i + 1], x1 = a[2] / 100 * W, y1 = a[3] / 100 * H, x2 = b[2] / 100 * W, y2 = b[3] / 100 * H, my = (y1 + y2) / 2;
+    const d = `M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}`;
+    svg.insertAdjacentHTML('beforeend', `<path class="edge" d="${d}"/><path class="lit" pathLength="1" d="${d}"/>`);
+    return svg.lastElementChild;
+  });
+};
+drawEdges(); addEventListener('resize', drawEdges);
+let running = false;
+const runFlow = async () => {
+  if (running) return; running = true;
+  nodeEls.forEach((n) => n.classList.remove('on')); edges.forEach((e) => e.classList.remove('on'));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  nodeEls[0].classList.add('on');
+  for (let i = 0; i < edges.length; i++) { await wait(250); edges[i].classList.add('on'); await wait(650); nodeEls[i + 1].classList.add('on'); }
+  running = false;
+};
+nodeEls[0].onclick = runFlow; document.getElementById('run').onclick = runFlow;
+document.getElementById('mark').onclick = () => nodeEls[2].classList.toggle('bad');
+// 流动的小光点
+const packets = [...Array(6)].map(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', 6); c.setAttribute('class', 'packet'); return c; });
+(function tick(t) {
+  if (edges.length && edges.every((e) => e.classList.contains('on'))) {
+    packets.forEach((c, k) => {
+      if (!c.isConnected) svg.appendChild(c);
+      let u = ((t / 1000) * 0.5 + k * 0.7) % (edges.length + 0.5);
+      if (nodeEls[2].classList.contains('bad') && u > 1.6 && u < 2) u = 1.65 + (u - 1.6) * 0.5;
+      const e = edges[Math.min(edges.length - 1, Math.floor(u))], p = e.getPointAtLength((u % 1) * e.getTotalLength());
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.style.opacity = u < edges.length ? 1 : 0;
+    });
+  }
+  requestAnimationFrame(tick);
+})(0);
+
+/* ---------- 03 动效 ---------- */
+const btn = document.getElementById('btn');
+btn.onclick = () => { btn.classList.remove('boing'); void btn.offsetWidth; btn.classList.add('boing'); };
+document.querySelector('#list .hero').onclick = () => document.getElementById('list').classList.toggle('open');
+const sk = document.getElementById('sk');
+const load = () => { sk.classList.remove('done'); setTimeout(() => sk.classList.add('done'), 1400); };
+sk.parentElement.onclick = load;
+
+/* ---------- 04 数据 ---------- */
+const BEFORE = [32, 40, 36, 45, 42, 50], AFTER = [48, 58, 62, 70, 78, 92];
+const bars = document.getElementById('bars');
+bars.innerHTML = AFTER.map((_, i) => `<div class="g"><span class="b0"></span><span class="b1"></span><em>${i + 1}月</em></div>`).join('');
+const growBars = () => [...bars.children].forEach((g, i) => setTimeout(() => { g.children[0].style.height = BEFORE[i] + '%'; g.children[1].style.height = AFTER[i] + '%'; }, i * 90));
+document.getElementById('cmpBtn').onclick = () => { bars.classList.toggle('cmp'); document.getElementById('delta').classList.toggle('on', bars.classList.contains('cmp')); };
+
+/* ---------- 05 改前改后 ---------- */
+const cmp = document.getElementById('cmp');
+const setP = (e) => { const r = cmp.getBoundingClientRect(); cmp.style.setProperty('--p', Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)) + '%'); };
+let drag = false;
+cmp.addEventListener('pointerdown', (e) => { drag = true; cmp.setPointerCapture(e.pointerId); setP(e); });
+cmp.addEventListener('pointermove', (e) => drag && setP(e));
+cmp.addEventListener('pointerup', () => (drag = false));
+
+/* ---------- 进入每页时触发 ---------- */
+const enter = {
+  1: () => document.querySelectorAll('[data-count]').forEach((el, i) => setTimeout(() => countUp(el, +el.dataset.count, +(el.dataset.dec || 0), el.dataset.fmt || '{}'), i * 150)),
+  2: () => setTimeout(runFlow, 500),
+  3: load,
+  4: () => { growBars(); countUp(document.getElementById('num'), 12480, 0, '{}', 1600); },
+};
+io = new IntersectionObserver((es) => es.forEach((en) => {
+  if (!en.isIntersecting) return;
+  const i = slides.indexOf(en.target);
+  tag.textContent = en.target.dataset.tag;
+  [...nav.children].forEach((a, k) => a.classList.toggle('on', k === i));
+  if (!seen.has(i)) { seen.add(i); enter[i] && enter[i](); }
+}), {threshold: 0.55});
+slides.forEach((s) => io.observe(s));
+</script>
+</body>
+</html>

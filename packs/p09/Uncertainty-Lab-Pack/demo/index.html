@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>已读不回 · 不确定性实验室 — 画心人</title>
+<style>
+:root{--acc:#E8A85C;--accrgb:232,168,92;--bg:#0B0C0E;--cream:#F2EDE4;--c2:rgba(242,237,228,.66);--c3:rgba(242,237,228,.38);--c4:rgba(242,237,228,.12);--red:#E5484D;--pb:132px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050506;color:var(--cream);font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+.serif{font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,serif}
+.mono{font-family:"Cascadia Mono",Consolas,Menlo,monospace;color:var(--c3);font-size:17px;letter-spacing:1px}
+#wrap{position:fixed;left:0;top:0;right:0;bottom:var(--pb);display:flex;align-items:center;justify-content:center}
+body.rec #wrap{bottom:0}
+body.rec #panel{display:none}
+#stage{position:relative;width:1600px;height:900px;background:var(--bg);overflow:hidden;flex:none}
+#stage.tall{width:900px;height:1600px}
+.glow{position:absolute;left:50%;top:56%;width:1500px;height:760px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(var(--accrgb),.11),rgba(var(--accrgb),.03) 60%,transparent);pointer-events:none}
+.scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:100px;opacity:0;pointer-events:none;transition:opacity .6s}
+.scene.on{opacity:1;pointer-events:auto}
+.tall .scene{flex-direction:column;gap:64px}
+.hud{position:absolute;left:56px;top:44px;line-height:1.9}
+.hud b{color:var(--acc);font-weight:400}
+.src{position:absolute;right:56px;top:44px;text-align:right}
+.tall .src{left:56px;right:auto;top:auto;bottom:44px;text-align:left}
+.note{position:absolute;right:56px;bottom:40px;font-size:15px}
+.cap{font-size:54px;line-height:1.5;font-weight:600;max-width:620px;min-height:162px;transition:opacity .4s}
+.tall .cap{text-align:center;max-width:780px}
+.cap em{font-style:normal;color:var(--acc)}
+.cap.dim{opacity:0}
+/* ---------- 01 chat ---------- */
+.phone{position:relative;width:360px;height:740px;border-radius:48px;background:#0E0F11;border:1.5px solid rgba(255,255,255,.1);box-shadow:0 40px 90px rgba(0,0,0,.7),0 0 0 9px #17181B;overflow:hidden;flex:none}
+.sb{position:absolute;left:30px;right:30px;top:16px;display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.hd{position:absolute;left:0;right:0;top:44px;height:94px;background:#141518;border-bottom:1px solid rgba(255,255,255,.06);text-align:center}
+.hd .back{position:absolute;left:20px;top:16px;font-size:30px;color:var(--acc)}
+.hd .av{width:40px;height:40px;border-radius:50%;background:#4a443e;margin:8px auto 4px}
+.hd .nm{font-size:15px;font-weight:700}
+.hd .st{height:16px;font-size:12px;color:var(--acc);margin-top:2px}
+.hd .st span{padding:1px 9px;border-radius:9px;transition:box-shadow .3s}
+.hd .st span.ring{box-shadow:0 0 0 4px rgba(var(--accrgb),.35)}
+.msgs{position:absolute;left:18px;right:18px;top:148px;height:510px;display:flex;flex-direction:column;justify-content:flex-end;gap:11px;overflow:hidden}
+.msg{max-width:240px;padding:10px 15px;border-radius:19px;font-size:18px;line-height:25px;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.msg.in{align-self:flex-start;background:#24262A;transform-origin:0 100%}
+.msg.out{align-self:flex-end;background:var(--acc);color:#1C1208;transform-origin:100% 100%}
+.chip{align-self:center;font-size:12px;color:var(--c3)}
+.read{align-self:flex-end;margin-top:-6px;font-size:12px;color:var(--c3);opacity:0;transition:opacity .3s}
+.read.on{opacity:1}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.88)}to{opacity:1;transform:none}}
+.inp{position:absolute;left:18px;right:18px;bottom:30px;height:44px;border-radius:22px;background:#1B1C1F;border:1px solid rgba(255,255,255,.07);padding:0 18px;line-height:44px;font-size:17px;white-space:nowrap;overflow:hidden}
+.caret{display:inline-block;width:2px;height:20px;background:var(--acc);vertical-align:-4px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* ---------- 02 lab ---------- */
+.lab-l{display:flex;flex-direction:column;align-items:center;gap:22px;flex:none}
+.tall .lab-l{flex-direction:row;gap:50px}
+.pbox{text-align:center}
+.pbox .t{font-size:26px;color:var(--c2);letter-spacing:4px;font-weight:700}
+.pbox .v{font-family:"Cascadia Mono",Consolas,monospace;font-size:104px;color:var(--acc);line-height:1.1;white-space:nowrap}
+input.p{-webkit-appearance:none;appearance:none;width:300px;height:4px;background:var(--c4);border-radius:2px;outline:none}
+input.p::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--acc);cursor:pointer;box-shadow:0 0 0 6px rgba(var(--accrgb),.18)}
+input.p::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--acc);cursor:pointer}
+.meter{display:flex;align-items:center;gap:26px}
+.bar{width:26px;height:200px;border-radius:13px;background:var(--c4);position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);border-radius:13px;transition:height .35s,background .35s}
+.rocks{display:flex;gap:26px;--rw:178px}
+.tall .rocks{--rw:148px;gap:16px}
+.rock{position:relative;width:var(--rw);height:calc(var(--rw)*1.25);cursor:pointer}
+.rock .under{position:absolute;left:0;right:0;bottom:12%;height:44%;display:flex;align-items:center;justify-content:center}
+.rock .under .sh{position:absolute;inset:8% 4%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent)}
+.rock .stone{position:absolute;left:4%;right:4%;bottom:12%;height:50%;border-radius:52% 48% 44% 56%/62% 58% 42% 38%;
+  background:radial-gradient(ellipse at 35% 28%,#8a8580,#5b5752 45%,#34312e 85%);box-shadow:inset -8px -12px 20px rgba(0,0,0,.45),0 22px 22px rgba(0,0,0,.6);
+  transition:transform .7s cubic-bezier(.3,1.3,.5,1),box-shadow .7s}
+.rock:nth-child(2) .stone{border-radius:46% 54% 58% 42%/55% 62% 38% 45%}
+.rock:nth-child(3) .stone{border-radius:58% 42% 50% 50%/66% 52% 48% 34%}
+.rock:nth-child(4) .stone{border-radius:50% 50% 40% 60%/58% 66% 34% 42%}
+.rock:nth-child(5) .stone{border-radius:44% 56% 52% 48%/60% 56% 44% 40%}
+.rock.up .stone{transform:translate(-22%,-95%) rotate(-14deg) scale(1.05);box-shadow:inset -8px -12px 20px rgba(0,0,0,.45),24px 70px 28px rgba(0,0,0,.45)}
+.rock .id{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:15px}
+.rock .under>*:not(.sh){opacity:0;transition:opacity .4s .25s;position:relative}
+.rock.up .under>*{opacity:1}
+.snake{width:92%}
+.hand{width:96px;transition:filter .2s}
+.zap .hand{filter:drop-shadow(0 0 18px var(--acc)) drop-shadow(0 0 4px #fff)}
+.flash{position:absolute;inset:0;background:rgba(var(--accrgb),.0);pointer-events:none}
+.zap .flash{animation:flash .55s ease-out}
+.zap #s2 .rocks{animation:shake .45s}
+@keyframes flash{0%{background:rgba(var(--accrgb),.38)}100%{background:rgba(var(--accrgb),0)}}
+@keyframes shake{20%{transform:translate(-9px,3px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-5px,2px)}80%{transform:translate(3px,-1px)}}
+.count{text-align:center}
+.lab-r{display:flex;flex-direction:column;align-items:center;gap:36px}
+/* ---------- 03 curve / 05 follow ---------- */
+svg text{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+.chart{width:860px;flex:none}
+.tall .chart{width:820px}
+.col{display:flex;flex-direction:column;align-items:center;gap:30px}
+/* ---------- 04 crowd ---------- */
+.crowd{display:grid;grid-template-columns:repeat(9,74px);gap:16px 18px}
+.person{width:74px;height:84px;opacity:0;transform:translateY(14px);transition:opacity .4s,transform .5s,filter .6s}
+.person.on{opacity:1;transform:none}
+.person path,.person circle{fill:#3a3631;transition:fill .6s}
+.person.hot path,.person.hot circle{fill:var(--acc)}
+.person.hot{filter:drop-shadow(0 0 12px rgba(var(--accrgb),.7))}
+.crowd.dim .person:not(.hot){opacity:.28}
+/* ---------- 06 author ---------- */
+#s6{flex-direction:column;gap:40px;text-align:center}
+.big{font-size:72px;font-weight:700;line-height:1.4}
+.big em{font-style:normal;color:var(--acc)}
+.sign{font-size:40px;color:var(--c2);letter-spacing:6px}
+.fade{opacity:0;transform:translateY(16px);transition:opacity .9s,transform .9s}
+.fade.on{opacity:1;transform:none}
+/* ---------- panel ---------- */
+#panel{position:fixed;left:0;right:0;bottom:0;height:var(--pb);background:#111214;border-top:1px solid #222;padding:12px 18px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+#panel .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#panel button{background:#1d1f22;color:var(--cream);border:1px solid #2c2f33;border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+#panel button:hover{border-color:var(--acc)}
+#panel button.on{background:var(--acc);color:#1C1208;border-color:var(--acc)}
+#panel input[type=text]{background:#0b0c0e;color:var(--cream);border:1px solid #2c2f33;border-radius:8px;padding:7px 10px;font:inherit;width:150px}
+#panel input.wide{width:230px}
+#panel .sp{flex:1}
+#panel .ctl{display:none;gap:8px;align-items:center;flex-wrap:wrap}
+#panel .ctl.on{display:flex}
+#panel .tip{color:#777}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div class="glow"></div>
+
+  <!-- 01 已读不回 -->
+  <section class="scene" id="s1">
+    <div class="phone">
+      <div class="sb"><span>21:07</span><span>●●●</span></div>
+      <div class="hd"><div class="back">‹</div><div class="av"></div><div class="nm" id="cname"></div><div class="st"><span id="cst"></span></div></div>
+      <div class="msgs" id="msgs"></div>
+      <div class="inp"><span id="itext"></span><span class="caret"></span></div>
+    </div>
+    <div class="cap serif" id="cap1"></div>
+  </section>
+
+  <!-- 02 翻石头 -->
+  <section class="scene" id="s2">
+    <div class="hud mono"><b>● EXP · UCL 2016</b><br>　被试 n = 45<br>　点一块石头，翻开看看</div>
+    <div class="src mono">de Berker et al. · Nat. Commun. 7:10996</div>
+    <div class="lab-l">
+      <div class="pbox"><div class="t">有蛇的概率</div><div class="v" id="pv2">p = 50%</div><input class="p" type="range" min="0" max="100" value="50"></div>
+      <div class="meter">
+        <div class="bar"><i id="bar2"></i></div>
+        <div><div class="mono">STRESS</div><div class="mono" id="sv2" style="color:var(--cream);font-size:30px">0.96</div><div class="mono" style="margin-top:10px">压力跟着的<br>是「说不准」</div></div>
+        <svg class="hand" viewBox="0 0 120 150"><path d="M30 150 V70 a10 10 0 0 1 20 0 V30 a10 10 0 0 1 20 0 V60 a10 10 0 0 1 20 0 V72 a10 10 0 0 1 20 0 V110 c0 18 -14 40 -32 40 Z" fill="#221D19" stroke="rgba(232,168,92,.55)" stroke-width="2" stroke-linejoin="round"/><circle cx="60" cy="34" r="4" fill="var(--acc)"/><circle cx="80" cy="64" r="4" fill="var(--acc)"/></svg>
+      </div>
+    </div>
+    <div class="lab-r">
+      <div class="rocks" id="rocks"></div>
+      <div class="count mono" id="count">翻开 0 块 · 被电 0 次</div>
+      <div class="cap serif" id="cap2" style="min-height:0;font-size:40px;max-width:900px;text-align:center"></div>
+    </div>
+    <div class="flash"></div>
+  </section>
+
+  <!-- 03 倒 U 曲线 -->
+  <section class="scene" id="s3">
+    <div class="col">
+      <svg class="chart" id="curve" viewBox="0 0 860 560"></svg>
+      <input class="p" type="range" min="0" max="100" value="50" style="width:600px">
+    </div>
+    <div class="col">
+      <svg width="240" height="130" viewBox="0 0 240 130"><path d="M10 65 Q120 -20 230 65 Q120 150 10 65 Z" fill="#E9E3D8"/><circle id="iris" cx="120" cy="65" r="42" fill="#5a4630"/><circle id="pupil" cx="120" cy="65" r="20" fill="#0b0b0b"/><circle cx="132" cy="52" r="6" fill="#fff" opacity=".8"/></svg>
+      <div class="mono">PUPIL · 瞳孔</div>
+      <div class="cap serif" id="cap3" style="max-width:520px"></div>
+    </div>
+    <div class="note mono">示意曲线，不是论文原始数据</div>
+  </section>
+
+  <!-- 04 45 个人 -->
+  <section class="scene" id="s4">
+    <div class="col"><div class="crowd" id="crowd"></div><div class="mono" id="c4n">n = 0</div></div>
+    <div class="cap serif" id="cap4"></div>
+    <div class="note mono">示意，不是论文原始数据</div>
+  </section>
+
+  <!-- 05 确定 vs 悬着 -->
+  <section class="scene" id="s5">
+    <div class="hud mono"><b>● FOLLOW-UP · 2009</b><br>　造口手术病人 · 随访 6 个月</div>
+    <div class="src mono">Smith et al. · Health Psychology 2009</div>
+    <svg class="chart" id="follow" viewBox="0 0 860 560"></svg>
+    <div class="cap serif" id="cap5"></div>
+    <div class="note mono">示意曲线，不是论文原始数据</div>
+  </section>
+
+  <!-- 06 作者 -->
+  <section class="scene" id="s6">
+    <div class="big serif fade" id="end1"></div>
+    <div class="sign serif fade" id="end2"></div>
+    <div class="mono fade" id="end3" style="font-size:20px">画心人（simot0etf）· YeMotion</div>
+  </section>
+</div></div>
+
+<div id="panel">
+  <div class="row">
+    <button data-s="1">01 已读不回</button><button data-s="2">02 翻石头</button><button data-s="3">03 倒 U 曲线</button>
+    <button data-s="4">04 45 个人</button><button data-s="5">05 确定 vs 悬着</button><button data-s="6">06 作者</button>
+    <span class="sp"></span>
+    <button id="auto">▶ 自动演示全片</button><button id="ratio">9:16</button><button id="rec">录屏模式 (H)</button>
+  </div>
+  <div class="row">
+    <div class="ctl" data-c="1">名字<input type="text" id="iname">消息<input type="text" class="wide" id="iask">
+      <button id="b-send">发送</button><button id="b-typing">对方正在输入…</button><button id="b-no">回一个「不」</button><button id="b-chat">整段播放</button><button id="b-reset1">重置</button></div>
+    <div class="ctl" data-c="2"><button id="b-relay">重新摆石头</button><button id="b-autoflip">自动翻一轮</button><span class="tip">拖动台上的滑块改概率，点石头翻开</span></div>
+    <div class="ctl" data-c="3"><button id="b-sweep">从 0% 扫到 100%</button><span class="tip">拖动滑块，看曲线上的点和瞳孔</span></div>
+    <div class="ctl" data-c="4"><button id="b-crowd">播放</button></div>
+    <div class="ctl" data-c="5"><button id="b-follow">播放</button></div>
+    <div class="ctl" data-c="6"><button id="b-end">播放</button></div>
+    <span class="sp"></span><span class="tip">键盘：1–6 切镜头 · 空格 播放当前镜头 · H 录屏模式</span>
+  </div>
+</div>
+
+<script>
+/* ===================== 可以改的内容 ===================== */
+const CONFIG = {
+  accent: '#E8A85C',                 // 唯一的强调色
+  contact: '小满',                    // 聊天对象
+  history: [['chip', '今天 20:41'], ['in', '下班了吗'], ['out', '刚到家'], ['in', '嗯嗯']],
+  ask: '今晚有空吗？',                 // 你发出去的那句
+  reply: '今晚不太行，下次吧',          // 最后等来的「不」
+  captions: {                          // *星号* 里的字用强调色
+    chat: ['被拒绝，其实没那么痛。', '真正折磨人的，是*这个*。'],
+    chatEnd: '等到一个「不」，反而*松了口气*。',
+    lab: '石头下面要是有蛇，手上就会被*电一下*。',
+    curve: ['概率 0%：最放松。', '概率 100%：居然也没那么紧张。', '最紧张的，是 *50%*。'],
+    crowd: ['45 个人，玩同一个游戏。', '最不确定时压力冲得最高的人，', '猜有没有蛇，也*猜得最准*。'],
+    follow: ['一个确定的坏结果，人能慢慢适应。', '一个悬着的希望，人*很难放下*。'],
+    end: ['你等的不是答案，', '是*确定性*。'],
+  },
+  signoff: '我是画心人',
+};
+/* ======================================================= */
+
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const stage = $('#stage'), body = document.body;
+const hex = CONFIG.accent.replace('#', '');
+document.documentElement.style.setProperty('--acc', CONFIG.accent);
+document.documentElement.style.setProperty('--accrgb', [0, 2, 4].map((i) => parseInt(hex.substr(i, 2), 16)).join(','));
+const em = (s) => s.replace(/[&<>]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+const setCap = (el, s) => { el.innerHTML = em(s); };
+const stress = (p) => 0.16 + 0.8 * 4 * p * (1 - p);
+
+/* ---- 可取消的时间线：切镜头或重新播放时，上一段自动停 ---- */
+let run = 0;
+const wait = (ms, id) => new Promise((ok, no) => setTimeout(() => (id === run ? ok() : no('cancel')), ms));
+const play = (fn) => { const id = ++run; return fn(id).catch((e) => { if (e !== 'cancel') console.error(e); }); };
+
+/* ---- 镜头切换 ---- */
+let cur = 1;
+const RESET = {};
+function show(n) {
+  cur = n;
+  $$('.scene').forEach((s) => s.classList.toggle('on', s.id === 's' + n));
+  $$('#panel [data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === n));
+  $$('#panel .ctl').forEach((c) => c.classList.toggle('on', +c.dataset.c === n));
+  if (RESET[n]) RESET[n]();
+}
+$$('#panel [data-s]').forEach((b) => (b.onclick = () => { run++; autoOn(false); show(+b.dataset.s); }));
+
+/* ---- 缩放到窗口 ---- */
+function fit() {
+  const w = stage.offsetWidth, h = stage.offsetHeight, box = $('#wrap').getBoundingClientRect();
+  const s = Math.min(box.width / w, box.height / h);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit);
+$('#ratio').onclick = () => { stage.classList.toggle('tall'); $('#ratio').textContent = stage.classList.contains('tall') ? '16:9' : '9:16'; fit(); };
+const toggleRec = () => { body.classList.toggle('rec'); fit(); };
+$('#rec').onclick = toggleRec;
+
+/* ======================= 01 已读不回 ======================= */
+const msgs = $('#msgs'), itext = $('#itext'), cst = $('#cst'), cap1 = $('#cap1');
+$('#iname').value = CONFIG.contact; $('#iask').value = CONFIG.ask;
+let readEl = null;
+function addMsg(k, t) {
+  const d = document.createElement('div');
+  d.className = k === 'chip' ? 'chip' : 'msg ' + k;
+  d.textContent = t;
+  msgs.insertBefore(d, readEl);
+  return d;
+}
+RESET[1] = () => {
+  run++;
+  $('#cname').textContent = $('#iname').value || CONFIG.contact;
+  msgs.innerHTML = ''; readEl = document.createElement('div'); readEl.className = 'read'; readEl.textContent = '已读'; msgs.appendChild(readEl);
+  CONFIG.history.forEach(([k, t]) => addMsg(k, t));
+  itext.textContent = ''; cst.textContent = ''; cst.classList.remove('ring'); cap1.innerHTML = ''; cap1.classList.remove('dim');
+};
+async function send(id) {
+  const t = $('#iask').value || CONFIG.ask;
+  readEl.classList.remove('on');
+  for (let i = 1; i <= t.length; i++) { itext.textContent = t.slice(0, i); await wait(110 + Math.random() * 80, id); }
+  await wait(450, id);
+  itext.textContent = ''; addMsg('out', t);
+  await wait(1100, id); readEl.classList.add('on');
+}
+async function typing(id) {
+  for (const [on, off] of [[1800, 1300], [900, 1600], [2200, 900], [600, 2400]]) {
+    cst.textContent = '对方正在输入…'; cst.classList.add('ring');
+    await wait(on, id);
+    cst.textContent = ''; cst.classList.remove('ring');
+    await wait(off, id);
+  }
+}
+async function no(id) {
+  cst.textContent = '对方正在输入…'; await wait(1500, id); cst.textContent = '';
+  const r = addMsg('in', CONFIG.reply); msgs.appendChild(r);   // 回复排在「已读」下面
+  await wait(900, id); cap1.classList.add('dim'); await wait(400, id); setCap(cap1, CONFIG.captions.chatEnd); cap1.classList.remove('dim');
+}
+async function chatAll(id) {
+  RESET[1](); run = id;
+  await wait(600, id); setCap(cap1, CONFIG.captions.chat[0]);
+  await send(id);
+  await wait(500, id); cap1.classList.add('dim'); await wait(400, id); setCap(cap1, CONFIG.captions.chat[1]); cap1.classList.remove('dim');
+  await typing(id);
+  await wait(600, id); await no(id);
+}
+$('#iname').oninput = () => ($('#cname').textContent = $('#iname').value);
+$('#b-send').onclick = () => play(send);
+$('#b-typing').onclick = () => play(typing);
+$('#b-no').onclick = () => play(no);
+$('#b-chat').onclick = () => play(chatAll);
+$('#b-reset1').onclick = () => RESET[1]();
+
+/* ======================= 02 + 03 共用的概率 p ======================= */
+let P = 0.5;
+function setP(p) {
+  P = Math.max(0, Math.min(1, p));
+  $$('input.p').forEach((r) => (r.value = Math.round(P * 100)));
+  const s = stress(P);
+  $('#pv2').textContent = 'p = ' + Math.round(P * 100) + '%';
+  const bar = $('#bar2'); bar.style.height = s * 100 + '%'; bar.style.background = s > 0.85 ? 'var(--red)' : 'var(--acc)';
+  $('#sv2').textContent = s.toFixed(2);
+  drawDot();
+}
+$$('input.p').forEach((r) => (r.oninput = () => { run++; setP(r.value / 100); }));
+
+/* ======================= 02 翻石头 ======================= */
+const SNAKE = '<svg class="snake" viewBox="0 0 300 170"><path d="M24 120 C 54 70, 92 70, 108 108 S 158 156, 180 112 S 214 52, 246 70" stroke="#5f6447" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M24 120 C 54 70, 92 70, 108 108 S 158 156, 180 112 S 214 52, 246 70" stroke="#2f3224" stroke-width="30" fill="none" stroke-linecap="round" stroke-dasharray="6 22"/><ellipse cx="258" cy="66" rx="30" ry="19" fill="#5f6447" transform="rotate(-18 258 66)"/><circle cx="266" cy="58" r="4.5" fill="var(--acc)"/><path d="M286 62 l 12 -4 M286 62 l 11 7" stroke="#E5484D" stroke-width="3" stroke-linecap="round"/></svg>';
+let flips = 0, zaps = 0;
+const rocks = $('#rocks');
+for (let i = 0; i < 5; i++) {
+  const r = document.createElement('div');
+  r.className = 'rock';
+  r.innerHTML = `<div class="under"><div class="sh"></div><span class="u"></span></div><div class="stone"></div><div class="id mono">#0${i + 1}</div>`;
+  r.onclick = () => flip(r);
+  rocks.appendChild(r);
+}
+function flip(r, forced) {
+  if (r.classList.contains('up')) return;
+  const snake = forced ?? Math.random() < P;   // 手动点是真随机，自动翻用固定结果
+  r.querySelector('.u').outerHTML = snake ? `<span class="u">${SNAKE}</span>` : '<span class="u mono">EMPTY</span>';
+  r.classList.add('up'); flips++;
+  if (snake) { zaps++; setTimeout(() => { stage.classList.remove('zap'); void stage.offsetWidth; stage.classList.add('zap'); setTimeout(() => stage.classList.remove('zap'), 700); }, 350); }
+  $('#count').textContent = `翻开 ${flips} 块 · 被电 ${zaps} 次`;
+}
+function relay() {
+  $$('.rock', rocks).forEach((r) => { r.classList.remove('up'); r.querySelector('.u').outerHTML = '<span class="u"></span>'; });
+  flips = 0; zaps = 0; $('#count').textContent = '翻开 0 块 · 被电 0 次';
+}
+RESET[2] = () => { relay(); setCap($('#cap2'), CONFIG.captions.lab); };
+async function autoflip(id) {
+  relay();
+  const rs = $$('.rock', rocks);
+  for (const [i, p, sn] of [[0, 0.12, false], [1, 0.63, true], [2, 0.48, false], [3, 0.81, true], [4, 0.27, false]]) {
+    setP(p); await wait(1300, id); flip(rs[i], sn); await wait(1200, id);
+  }
+  setP(0.5);
+}
+$('#b-relay').onclick = () => { run++; relay(); };
+$('#b-autoflip').onclick = () => play(autoflip);
+
+/* ======================= 03 倒 U 曲线 ======================= */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent && parent.appendChild(e); return e; };
+const CV = {x0: 90, x1: 820, y0: 470, h: 400};
+const cx = (p) => CV.x0 + (CV.x1 - CV.x0) * p, cy = (s) => CV.y0 - CV.h * s;
+let dot, dotLbl;
+(function buildCurve() {
+  const g = $('#curve');
+  el('line', {x1: CV.x0, y1: CV.y0, x2: CV.x1 + 10, y2: CV.y0, stroke: 'rgba(242,237,228,.25)', 'stroke-width': 1.5}, g);
+  el('line', {x1: CV.x0, y1: CV.y0, x2: CV.x0, y2: CV.y0 - CV.h - 20, stroke: 'rgba(242,237,228,.25)', 'stroke-width': 1.5}, g);
+  [[0, '0%'], [0.5, '50%'], [1, '100%']].forEach(([p, t]) => el('text', {x: cx(p), y: CV.y0 + 36, fill: 'rgba(242,237,228,.5)', 'font-size': 20, 'text-anchor': 'middle'}, g, t));
+  el('text', {x: (CV.x0 + CV.x1) / 2, y: CV.y0 + 76, fill: 'rgba(242,237,228,.38)', 'font-size': 18, 'text-anchor': 'middle'}, g, '有蛇（被电）的概率');
+  el('text', {x: CV.x0 - 20, y: CV.y0 - CV.h - 30, fill: 'rgba(242,237,228,.38)', 'font-size': 18}, g, '压力');
+  let d = '';
+  for (let i = 0; i <= 100; i++) d += (i ? 'L' : 'M') + cx(i / 100).toFixed(1) + ' ' + cy(stress(i / 100)).toFixed(1);
+  const path = el('path', {d, fill: 'none', stroke: 'var(--acc)', 'stroke-width': 4, 'stroke-linecap': 'round'}, g);
+  path.id = 'cpath';
+  el('line', {id: 'dline', x1: 0, y1: CV.y0, x2: 0, y2: 0, stroke: 'rgba(242,237,228,.25)', 'stroke-dasharray': '4 6'}, g);
+  dot = el('circle', {r: 13, fill: 'var(--acc)', stroke: '#0B0C0E', 'stroke-width': 4}, g);
+  dotLbl = el('text', {fill: '#F2EDE4', 'font-size': 22, 'text-anchor': 'middle'}, g);
+})();
+function drawDot() {
+  const x = cx(P), s = stress(P), y = cy(s);
+  dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+  dot.setAttribute('fill', s > 0.85 ? 'var(--red)' : 'var(--acc)');
+  const l = $('#dline'); l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('y2', y);
+  dotLbl.setAttribute('x', x); dotLbl.setAttribute('y', y - 26); dotLbl.textContent = Math.round(P * 100) + '%';
+  $('#pupil').setAttribute('r', (12 + 26 * s).toFixed(1));
+}
+function drawPath(id, ms) {
+  const p = $(id), L = p.getTotalLength();
+  p.style.transition = 'none'; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; void p.getBoundingClientRect();
+  p.style.transition = `stroke-dashoffset ${ms}ms ease-in-out`; p.style.strokeDashoffset = 0;
+}
+RESET[3] = () => { setP(0.5); setCap($('#cap3'), CONFIG.captions.curve[2]); drawPath('#cpath', 1600); };
+async function sweep(id) {
+  const c = $('#cap3'), steps = [[0, 0, 0], [1, 1, 1], [0.5, 2, 2]];
+  setCap(c, ''); setP(0); drawPath('#cpath', 1400); await wait(1500, id);
+  setCap(c, CONFIG.captions.curve[0]); await wait(1500, id);
+  for (let i = 1; i < steps.length; i++) {
+    const [to, ci] = steps[i], from = P, t0 = performance.now(), dur = 2200;
+    while (true) {
+      const t = Math.min(1, (performance.now() - t0) / dur), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      setP(from + (to - from) * e);
+      if (t >= 1) break;
+      await wait(16, id);
+    }
+    setCap(c, CONFIG.captions.curve[ci]); await wait(1800, id);
+  }
+}
+$('#b-sweep').onclick = () => play(sweep);
+
+/* ======================= 04 45 个人 ======================= */
+const crowd = $('#crowd'), HOT = new Set([2, 7, 11, 16, 19, 24, 30, 33, 38, 41]);
+for (let i = 0; i < 45; i++) {
+  const d = document.createElement('div'); d.className = 'person';
+  d.innerHTML = '<svg viewBox="0 0 74 84" width="74" height="84"><circle cx="37" cy="24" r="15"/><path d="M8 84 C8 56 22 46 37 46 C52 46 66 56 66 84 Z"/></svg>';
+  crowd.appendChild(d);
+}
+RESET[4] = () => { run++; $$('.person').forEach((p) => p.classList.remove('on', 'hot')); crowd.classList.remove('dim'); $('#c4n').textContent = 'n = 0'; $('#cap4').innerHTML = ''; };
+async function crowdPlay(id) {
+  RESET[4](); run = id;
+  const ps = $$('.person'), c = $('#cap4');
+  setCap(c, CONFIG.captions.crowd[0]);
+  for (let i = 0; i < 45; i++) { ps[i].classList.add('on'); $('#c4n').textContent = 'n = ' + (i + 1); await wait(55, id); }
+  await wait(1400, id); setCap(c, CONFIG.captions.crowd[1]);
+  for (const i of HOT) { ps[i].classList.add('hot'); await wait(120, id); }
+  crowd.classList.add('dim');
+  await wait(1500, id); setCap(c, CONFIG.captions.crowd[2]);
+}
+$('#b-crowd').onclick = () => play(crowdPlay);
+
+/* ======================= 05 确定 vs 悬着 ======================= */
+(function buildFollow() {
+  const g = $('#follow'), X = (m) => 90 + m * 100, Y = (v) => 470 - v * 400;
+  el('line', {x1: 90, y1: 470, x2: 700, y2: 470, stroke: 'rgba(242,237,228,.25)', 'stroke-width': 1.5}, g);
+  for (let m = 0; m <= 6; m++) el('text', {x: X(m), y: 506, fill: 'rgba(242,237,228,.45)', 'font-size': 19, 'text-anchor': 'middle'}, g, m === 0 ? '术后' : m + ' 月');
+  el('text', {x: 70, y: 52, fill: 'rgba(242,237,228,.38)', 'font-size': 18}, g, '生活满意度');
+  const A = [0.42, 0.47, 0.53, 0.58, 0.62, 0.66, 0.69], B = [0.42, 0.43, 0.41, 0.44, 0.42, 0.43, 0.42];
+  const line = (v, col, idn, lbl) => {
+    const d = v.map((y, m) => (m ? 'L' : 'M') + X(m) + ' ' + Y(y)).join(' ');
+    el('path', {id: idn, d, fill: 'none', stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, g);
+    const t = el('text', {x: X(6) + 14, y: Y(v[6]) + 7, fill: col, 'font-size': 21, opacity: 0}, g, lbl); t.classList.add('fl');
+  };
+  line(A, 'var(--acc)', 'fa', '被告知：永久');
+  line(B, 'rgba(242,237,228,.55)', 'fb', '可能还能接回去');
+})();
+RESET[5] = () => { run++; ['#fa', '#fb'].forEach((s) => { const p = $(s), L = p.getTotalLength(); p.style.transition = 'none'; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; }); $$('.fl').forEach((t) => t.setAttribute('opacity', 0)); $('#cap5').innerHTML = ''; };
+async function followPlay(id) {
+  RESET[5](); run = id;
+  await wait(500, id); drawPath('#fa', 2600); drawPath('#fb', 2600);
+  await wait(2700, id); $$('.fl').forEach((t) => t.setAttribute('opacity', 1));
+  setCap($('#cap5'), CONFIG.captions.follow[0]); await wait(2400, id);
+  $('#cap5').innerHTML = CONFIG.captions.follow.map(em).join('<br>');
+}
+$('#b-follow').onclick = () => play(followPlay);
+
+/* ======================= 06 作者 ======================= */
+$('#end1').innerHTML = em(CONFIG.captions.end[0]) + '<br>' + em(CONFIG.captions.end[1]);
+$('#end2').textContent = CONFIG.signoff;
+RESET[6] = () => { run++; $$('#s6 .fade').forEach((e) => e.classList.remove('on')); };
+async function endPlay(id) {
+  RESET[6](); run = id;
+  for (const s of ['#end1', '#end2', '#end3']) { await wait(900, id); $(s).classList.add('on'); }
+}
+$('#b-end').onclick = () => play(endPlay);
+
+/* ======================= 自动演示 / 键盘 ======================= */
+const PLAY = {1: chatAll, 2: autoflip, 3: sweep, 4: crowdPlay, 5: followPlay, 6: endPlay};
+const HOLD = {1: 2500, 2: 1500, 3: 1500, 4: 2500, 5: 3000, 6: 0};
+let auto = false;
+function autoOn(v) { auto = v; $('#auto').classList.toggle('on', v); $('#auto').textContent = v ? '■ 停止' : '▶ 自动演示全片'; }
+$('#auto').onclick = () => {
+  if (auto) { run++; autoOn(false); return; }
+  autoOn(true);
+  play(async (id) => {
+    for (let n = 1; n <= 6; n++) { show(n); run = id; await wait(700, id); await PLAY[n](id); await wait(HOLD[n], id); }
+    autoOn(false);
+  }).finally(() => autoOn(false));
+};
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'h' || e.key === 'H') toggleRec();
+  else if (e.key >= '1' && e.key <= '6') { run++; autoOn(false); show(+e.key); }
+  else if (e.key === ' ') { e.preventDefault(); play(PLAY[cur]); }
+});
+
+setP(0.5); show(1); fit();
+</script>
+</body>
+</html>

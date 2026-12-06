@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液态玻璃歌词播放器 · YeMotion</title>
+<style>
+:root{--acc:#f4f1ea;--pulse:0;--lvl:0;--blur:8px;--font:'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0E1020;color:#fff;font-family:var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+/* ① 背景：封面放大铺满 + 适度模糊（还能看出云和光），两层交叉淡入；再叠一层飘动的光斑和暗角 */
+#bg{position:fixed;inset:-12%;z-index:0}
+#bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(34px) saturate(1.25) brightness(.9);opacity:0;transition:opacity 1.2s ease;animation:drift 38s ease-in-out infinite alternate;transform-origin:50% 50%}
+#bg img.on{opacity:1}
+#bokeh{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(var(--c),.22) 0,rgba(var(--c),.16) 60%,rgba(var(--c),0) 72%);animation:float var(--d) ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(0,0);opacity:.55}to{transform:translate(40px,-30px);opacity:1}}
+#vig{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(8,10,24,0) 45%,rgba(8,10,24,.55) 100%)}
+@keyframes drift{from{transform:scale(1.05) rotate(0)}to{transform:scale(1.18) rotate(8deg)}}
+/* ② 玻璃：清透（轻模糊）+ 提亮 + 亮边 + 彩虹描边 + 内发光 (+ Chromium 下的边缘折射和色散，见 JS) */
+@property --rim{syntax:'<angle>';inherits:false;initial-value:0deg}
+.glass{position:relative;border-radius:40px;background:rgba(255,255,255,.05);
+  backdrop-filter:blur(var(--blur)) saturate(1.35) brightness(1.1);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35) brightness(1.1);
+  box-shadow:0 30px 70px rgba(5,8,25,.35),0 0 calc(50px + 40px*var(--pulse)) rgba(200,215,255,.16),inset 0 0 0 1px rgba(255,255,255,calc(.22 + .2*var(--pulse))),inset 3px 3px 2px -1px rgba(255,255,255,calc(.8 + .2*var(--pulse))),inset -2px -2px 2px -1px rgba(255,255,255,.4),inset 0 0 28px rgba(255,255,255,.13),inset 0 -22px 40px -24px rgba(190,205,255,.25)}
+.glass.refract{backdrop-filter:var(--bf);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.35) brightness(1.1)}
+.glass::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(110% 55% at 18% 0%,rgba(255,255,255,calc(.2 + .12*var(--pulse))),rgba(255,255,255,0) 58%),linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.12) 42%,rgba(255,255,255,.04) 47%,rgba(255,255,255,0) 56%);background-size:100% 100%,300% 100%;animation:sheen 9s linear infinite}
+@keyframes sheen{from{background-position:0 0,100% 0}to{background-position:0 0,-200% 0}}
+.glass::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:2.5px;pointer-events:none;opacity:calc(.75 + .25*var(--pulse));
+  background:conic-gradient(from var(--rim),rgba(255,255,255,.95),rgba(160,230,255,.75) 12%,rgba(255,255,255,.15) 25%,rgba(205,180,255,.7) 40%,rgba(255,255,255,.9) 50%,rgba(255,190,225,.7) 62%,rgba(255,255,255,.12) 75%,rgba(170,235,255,.75) 88%,rgba(255,255,255,.95));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:rim 24s linear infinite}
+@keyframes rim{to{--rim:360deg}}
+#top .glass,aside.glass{border-radius:20px}#top .glass::after,aside.glass::after{padding:1.5px}
+#app{position:relative;z-index:1;height:100%;display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:4vw;align-items:center;padding:6vh 7vw 6vh 7vw}
+#now{padding:26px 26px 22px}
+#cover{position:relative;width:100%;aspect-ratio:1;border-radius:26px;overflow:hidden;box-shadow:0 22px 44px rgba(5,8,25,.4);transform:scale(calc(1 + .035*var(--pulse)));transition:transform .08s linear}
+#cover img{width:100%;height:100%;object-fit:cover;display:block}
+#cover::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 2px 2px 1.5px rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.25);background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,0) 38%)}
+#meta{margin:20px 4px 14px}
+#title{font-size:24px;font-weight:700;text-shadow:0 2px 10px rgba(10,12,30,.35);letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#artist{font-size:15px;opacity:.65;margin-top:4px}
+#bar{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 4px;cursor:pointer;position:relative}
+#bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#fff;box-shadow:0 0 12px rgba(230,236,255,.9)}
+#bar i::after{content:'';position:absolute;right:-9px;top:-6px;width:18px;height:18px;border-radius:9px;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.75));box-shadow:0 0 14px rgba(240,244,255,.95),0 2px 6px rgba(0,0,0,.25)}
+#times{display:flex;justify-content:space-between;font-size:12px;opacity:.55;margin:8px 4px 0;font-variant-numeric:tabular-nums}
+#ctrl{display:flex;justify-content:center;align-items:center;gap:30px;margin-top:10px}
+#ctrl button{width:56px;height:56px;border-radius:28px;display:grid;place-items:center;transition:transform .15s}
+#ctrl button:active{transform:scale(.9)}
+#ctrl #play{width:74px;height:74px;border-radius:37px;transform:scale(calc(1 + .06*var(--pulse)));background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.6) 0,rgba(255,255,255,.14) 32%,rgba(255,255,255,.05) 62%,rgba(255,255,255,.16) 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),inset -4px -6px 12px rgba(190,205,255,.3),inset 4px 5px 8px rgba(255,255,255,.35),0 10px 26px rgba(5,8,25,.35),0 0 calc(24px + 30px*var(--pulse)) rgba(220,230,255,calc(.25 + .3*var(--pulse)))}
+#ctrl svg{width:26px;height:26px;fill:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.45))}
+#ctrl #play svg{width:32px;height:32px}
+/* ③ 歌词：放在自己的玻璃面板里；当前行居中放大变亮并发光，其余变暗变模糊；弹簧滚动（JS） */
+#right{height:100%;display:grid;grid-template-rows:1fr 110px;gap:18px;min-height:0}
+#lp{position:relative;min-height:0}
+#lpg{position:absolute;inset:0;background:rgba(255,255,255,.08);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* 歌词面板不用 backdrop-filter：Chrome 里带透明度/滤镜的歌词叠在 backdrop-filter 上会出现一条横向色差。背景本身已经模糊过，面板只做透明玻璃 + 亮边 + 高光，看起来一样清透 */
+#lyrics{position:absolute;inset:0 3vw;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 14%,#000 80%,transparent);mask:linear-gradient(transparent,#000 14%,#000 80%,transparent)}
+#lines{position:absolute;left:0;right:0;top:0}
+.line{position:absolute;left:0;right:0;font-size:clamp(26px,3.1vw,46px);font-weight:800;line-height:1.28;letter-spacing:.5px;padding:0 4px;transform-origin:0 50%;cursor:pointer}
+.line .c{color:rgba(255,255,255,.32);background-image:linear-gradient(90deg,#fff calc(var(--f,0)*100%),rgba(255,255,255,.32) calc(var(--f,0)*100% + .01%));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.line{filter:drop-shadow(0 2px 8px rgba(10,12,30,.35))}
+#viz{width:100%;height:100%;display:block}
+.line.empty{opacity:.3}
+#top{position:fixed;right:22px;top:18px;z-index:3;display:flex;gap:10px}
+#top button{padding:10px 16px;border-radius:20px;font-size:14px}
+#list,#set{position:fixed;right:22px;top:70px;z-index:3;width:320px;max-height:72vh;overflow:auto;padding:16px;display:none}
+#list.show,#set.show{display:block}
+#list .it{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;cursor:pointer}
+#list .it.on{background:rgba(255,255,255,.14)}
+#list .it img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+#list .it b{display:block;font-size:15px}#list .it span{font-size:12px;opacity:.6}
+#list .hint,#set p{font-size:12px;opacity:.6;line-height:1.7;margin-top:10px}
+#set label{display:block;font-size:13px;margin:12px 0 4px}#set input[type=range]{width:100%;accent-color:#fff}
+#set .about{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);font-size:12px;opacity:.7;line-height:1.8}
+#drop{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.35);font-size:28px;font-weight:700}
+#drop.show{display:grid}
+#drop div{padding:40px 60px;border-radius:30px;border:2px dashed rgba(255,255,255,.7)}
+#file{display:none}
+@media (max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:18px;padding:70px 18px 18px}#right{grid-template-rows:1fr 70px;gap:10px}#lyrics{inset:0 18px}
+ #now{display:grid;grid-template-columns:96px 1fr;gap:4px 14px;padding:14px;align-items:center}#cover{grid-row:span 2}#meta{margin:0}#bar,#times,#ctrl{grid-column:1/-1}.line{font-size:28px}}
+</style>
+</head>
+<body>
+<div id="bg"><img id="bg0" alt=""><img id="bg1" alt=""></div><div id="bokeh"></div><div id="vig"></div>
+<div id="app">
+  <section id="now" class="glass">
+    <div id="cover"><img id="cv" alt=""></div>
+    <div id="meta"><div id="title">—</div><div id="artist">把歌拖进来</div></div>
+    <div id="bar"><i id="fill"></i></div>
+    <div id="times"><span id="t0">0:00</span><span id="t1">0:00</span></div>
+    <div id="ctrl">
+      <button id="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="play" title="播放 / 暂停（空格）"><svg viewBox="0 0 24 24" id="pi"><path d="M7 4v16l13-8z"/></svg></button>
+      <button id="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+  </section>
+  <div id="right">
+    <section id="lp"><div id="lpg" class="glass"></div><div id="lyrics"><div id="lines"></div></div></section>
+    <canvas id="viz"></canvas>
+  </div>
+</div>
+<div id="top"><button class="glass" id="bAdd">＋ 添加歌曲</button><button class="glass" id="bList">歌单</button><button class="glass" id="bSet">调参</button></div>
+<aside id="list" class="glass"><div id="items"></div><p class="hint">把 mp3 和同名 .lrc 一起拖进窗口即可。封面优先读 mp3 里的内嵌封面，其次是同名图片。歌词也可以是没有时间的纯文本，会自动均分。</p></aside>
+<aside id="set" class="glass">
+  <label>边缘折射 <span id="vR"></span></label><input id="sR" type="range" min="0" max="160" value="90">
+  <label>玻璃模糊 <span id="vB"></span></label><input id="sB" type="range" min="0" max="40" value="8">
+  <label>跟着音乐呼吸 <span id="vP"></span></label><input id="sP" type="range" min="0" max="100" value="70">
+  <p>边缘折射（带红蓝色散）用到 backdrop-filter: url()，目前只有 Chrome / Edge 支持；其他浏览器会自动退回普通玻璃。</p>
+  <div class="about">液态玻璃歌词播放器 · YeMotion<br>作者：画心人（simot0etf）<br>MIT 许可，可自由修改、商用，保留作者信息即可。</div>
+</aside>
+<div id="drop"><div>松手，把歌放进来</div></div>
+<input id="file" type="file" multiple accept="audio/*,.lrc,.txt,image/*">
+<audio id="au" preload="auto"></audio>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), au=$('#au');
+const S={list:[],i:-1,lines:[],cur:-1,refr:90,breath:.7};
+
+/* ---------------- 示例歌单：浏览器里现场合成的伴奏 + 原创歌词 + 画出来的封面 ---------------- */
+const DEMO=[
+ {title:'晚风收信',artist:'YeMotion Demo',bpm:96,prog:[[57,60,64],[52,55,59],[53,57,60],[55,59,62]],kind:'dusk',
+  lrc:['晚风把信送到窗前','你写的字有点歪','我把它折成一艘小船','放进路灯的海','城市慢慢关了灯','只剩我们这一排','说好的话还没说完','月亮先替我说出来','如果明天还会刮风','我就站在这里等','把今天唱成一首歌','寄给你的耳朵']},
+ {title:'透明的你',artist:'YeMotion Demo',bpm:84,prog:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],kind:'city',
+  lrc:['你像一块玻璃','光从你身上经过','我看见了后面的天空','也看见了我','你说别靠得太近','会看到裂痕','可我就喜欢','那一道弯弯的光','雨落在你的肩上','变成小小的星','我把它们捡起来','装进这首歌']},
+ {title:'把夏天调成静音',artist:'YeMotion Demo',bpm:112,prog:[[62,65,69],[58,62,65],[60,64,67],[57,60,64]],kind:'summer',
+  lrc:['蝉声太吵了','我把夏天调成静音','冰块在杯子里转圈','像没说出口的心','风扇摇着头','好像也在说不行','那就把这首歌开大一点','盖过我的心跳声','汽水冒着泡','一个一个在逃跑','我也想跑向你','在太阳落下以前']},
+];
+// 封面画成“照片感”的天空 / 云 / 光斑：模糊后背景里有真实的亮部，玻璃才折射得出东西
+function paintCover(d){const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d'),R=Math.random,rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+ const sky=st=>{const gr=g.createLinearGradient(0,0,0,600);st.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,600,600)};
+ const glow=(x,y,r,col,a=1)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,rgba(col,a));gr.addColorStop(.45,rgba(col,a*.35));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)};
+ const cloud=(cx,cy,w,h,lit,mid,shade)=>{g.filter=`blur(${Math.round(h*.09)}px)`;for(let k=0;k<34;k++){const u=R()*2-1,v=R(),x=cx+u*w*.5,y=cy-v*h*.55*(1-Math.abs(u)*.6),r=h*(.22+.3*R())*(1-Math.abs(u)*.4);
+  const gr=g.createRadialGradient(x-r*.3,y-r*.45,r*.1,x,y,r);gr.addColorStop(0,rgba(lit,.95));gr.addColorStop(.55,rgba(mid,.85));gr.addColorStop(1,rgba(shade,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.filter='none'};
+ const bokeh=(n,cols,y0,y1,r0,r1)=>{for(let k=0;k<n;k++){const x=R()*600,y=y0+R()*(y1-y0),r=r0+(r1-r0)*R()**2,col=cols[k%cols.length],gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,rgba(col,.55));gr.addColorStop(.8,rgba(col,.4));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}};
+ const sea=(y,top,bot,st,sx)=>{const gr=g.createLinearGradient(0,y,0,600);gr.addColorStop(0,top);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,y,600,600-y);for(let k=0;k<26;k++){const yy=y+4+(k/26)**1.6*(600-y),ww=(40+140*R())*(1-k/40);g.fillStyle=rgba(st,.55*(1-k/30));g.fillRect(sx-ww/2+(R()-.5)*60,yy,ww,2+k*.15)}};
+ if(d.kind==='dusk'){sky([[0,'#1A2150'],[.38,'#4E3F86'],[.58,'#B86C9C'],[.7,'#F2A889'],[.74,'#FBD3A0']]);glow(300,440,260,[255,196,140],.9);
+  cloud(150,210,300,110,[255,205,215],[170,110,170],[70,55,120]);cloud(470,150,280,90,[250,190,210],[140,100,170],[60,50,110]);cloud(330,330,380,80,[255,220,200],[200,120,150],[90,60,120]);
+  g.fillStyle='#FFE9C8';g.beginPath();g.arc(300,446,30,0,7);g.fill();sea(442,'#5A4A86','#151A3A',[255,205,160],300)}
+ else if(d.kind==='city'){sky([[0,'#0E1A24'],[.6,'#1E2C36'],[1,'#2A2622']]);glow(420,260,260,[90,150,160],.5);glow(150,420,220,[240,170,90],.45);
+  bokeh(46,[[255,196,120],[240,240,230],[140,210,200],[255,150,110]],120,560,14,70);bokeh(12,[[255,255,255]],60,560,4,10)}
+ else if(d.kind==='summer'){sky([[0,'#2F7FC8'],[.5,'#7DBFE8'],[.68,'#D6EEF7']]);glow(470,110,200,[255,250,225],1);
+  cloud(170,260,320,150,[255,255,255],[225,238,248],[150,185,215]);cloud(470,340,260,100,[255,255,255],[220,235,246],[140,180,210]);cloud(90,120,160,60,[255,255,255],[230,240,250],[160,195,225]);sea(410,'#3C9BCB','#0F4F80',[255,255,240],470)}
+ else{sky([[0,'#2A1714'],[.6,'#4A2721'],[1,'#2A1A16']]);glow(300,360,240,[255,170,110],.8);bokeh(40,[[255,190,120],[255,140,120],[255,225,180]],40,560,16,80);glow(300,330,40,[255,240,200],1)}
+ const im=g.getImageData(0,0,600,600),a=im.data;for(let k=0;k<a.length;k+=4){const n=(R()-.5)*10;a[k]+=n;a[k+1]+=n;a[k+2]+=n}g.putImageData(im,0,0);
+ return c.toDataURL('image/jpeg',.9)}
+function synth(d){ // 合成一段伴奏：底鼓 + 踩镲 + 和弦铺底，写成 wav
+ const sr=22050,bar=240/d.bpm,bars=26,len=Math.ceil(bar*bars*sr),x=new Float32Array(len),bt=60/d.bpm,mf=m=>440*Math.pow(2,(m-69)/12);
+ for(let b=0;b<bars;b++){const ch=d.prog[b%d.prog.length],t0=b*bar;
+  for(const m of ch.concat([ch[0]-12])){const f=mf(m),i0=Math.floor(t0*sr),n=Math.floor(bar*sr);for(let i=0;i<n&&i0+i<len;i++){const t=i/sr,e=Math.min(1,t*6)*Math.min(1,(bar-t)*4);x[i0+i]+=.045*e*(Math.sin(6.283*f*t)+.3*Math.sin(12.566*f*t))}}
+  for(let k=0;k<4;k++){const tb=t0+k*bt,i0=Math.floor(tb*sr);if(b>=1)for(let i=0;i<sr*.35&&i0+i<len;i++){const t=i/sr,f=48+90*Math.exp(-t*30);x[i0+i]+=.5*Math.exp(-t*9)*Math.sin(6.283*f*t)}
+   if(b>=2)for(const o of[.5]){const j0=Math.floor((tb+o*bt)*sr);for(let i=0;i<sr*.05&&j0+i<len;i++)x[j0+i]+=.06*(Math.random()*2-1)*Math.exp(-i/sr*90)}}}
+ for(let i=0;i<sr*2;i++){x[len-1-i]*=i/(sr*2)}
+ const buf=new ArrayBuffer(44+len*2),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*2,true);
+ for(let i=0;i<len;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32000,true);
+ const lines=d.lrc.map((s,k)=>({t:bar*(1+k*2),text:s}));
+ return{url:URL.createObjectURL(new Blob([buf],{type:'audio/wav'})),lines}}
+
+/* ---------------- 读文件：LRC / 纯文本歌词 / mp3 内嵌封面和标题 (ID3v2) ---------------- */
+function decodeText(buf){const u=new TextDecoder('utf-8').decode(buf);if(!u.includes('�'))return u.replace(/^﻿/,'');try{return new TextDecoder('gbk').decode(buf)}catch(e){return u}}
+function parseLRC(txt){const out=[];let plain=[];
+ for(const raw of txt.split(/\r?\n/)){const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];let text=raw.replace(/\[[^\]]*\]/g,'').trim();
+  if(!tags.length){if(text&&!/^\[/.test(raw))plain.push(text);continue}
+  // 逐字歌词 <mm:ss.xx> 可选
+  const words=[];text.replace(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g,(m,a,b,s)=>{words.push({t:+a*60+ +b,s})});if(words.length)text=words.map(w=>w.s).join('');
+  for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text,words:words.length?words:null})}
+ if(!out.length&&plain.length)return{plain};
+ return{lines:out.sort((a,b)=>a.t-b.t)}}
+function id3(buf){const v=new DataView(buf),b=new Uint8Array(buf),r={};if(String.fromCharCode(b[0],b[1],b[2])!=='ID3')return r;
+ const ver=b[3],ss=o=>(b[o]<<21)|(b[o+1]<<14)|(b[o+2]<<7)|b[o+3],end=10+ss(6);let p=10;
+ const txt=(e,a,z)=>{const s=b.subarray(a,z);if(e===0)return String.fromCharCode(...s).replace(/\0+$/,'');if(e===3)return new TextDecoder('utf-8').decode(s).replace(/\0+$/,'');return new TextDecoder(e===2?'utf-16be':'utf-16').decode(s).replace(/\0+$/,'')};
+ const term=(e,a)=>{if(e===0||e===3){while(a<end&&b[a])a++;return a+1}while(a<end&&(b[a]||b[a+1]))a+=2;return a+2};
+ while(p+10<end){const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;const sz=ver===4?ss(p+4):v.getUint32(p+4),a=p+10,z=a+sz,e=b[a];
+  if(id==='TIT2')r.title=txt(e,a+1,z);if(id==='TPE1')r.artist=txt(e,a+1,z);
+  if(id==='APIC'){let q=a+1;const m0=q;while(b[q])q++;const mime=String.fromCharCode(...b.subarray(m0,q))||'image/jpeg';q=term(e,q+2);r.cover=URL.createObjectURL(new Blob([b.slice(q,z)],{type:mime}))}
+  if(id==='USLT'){const q=term(e,a+4);r.lyrics=txt(e,q,z)}
+  p=z}
+ return r}
+async function addFiles(files){const by={};const base=n=>n.replace(/\.[^.]+$/,'').toLowerCase();
+ for(const f of files){const k=base(f.name);(by[k]=by[k]||{})[f.type.startsWith('audio')||/\.(mp3|m4a|flac|wav|ogg|aac)$/i.test(f.name)?'audio':/\.(lrc|txt)$/i.test(f.name)?'lrc':f.type.startsWith('image')?'img':'x']=f}
+ const first=S.list.length;
+ for(const k in by){const g=by[k];if(!g.audio)continue;const s={title:g.audio.name.replace(/\.[^.]+$/,''),artist:'',url:URL.createObjectURL(g.audio),cover:null,lines:null,plain:null};
+  try{const t=id3(await g.audio.slice(0,Math.min(g.audio.size,8e6)).arrayBuffer());if(t.title)s.title=t.title;if(t.artist)s.artist=t.artist;if(t.cover)s.cover=t.cover;if(t.lyrics)Object.assign(s,parseLRC(t.lyrics))}catch(e){}
+  if(g.lrc)Object.assign(s,parseLRC(decodeText(await g.lrc.arrayBuffer())));
+  if(g.img)s.cover=URL.createObjectURL(g.img);
+  if(!s.cover)s.cover=paintCover({kind:['dusk','city','candle','summer'][S.list.length%4]});
+  S.list.push(s)}
+ renderList();if(S.list.length>first)load(first,true)}
+
+/* ---------------- 播放 ---------------- */
+let bgFlip=0;
+function load(i,play){if(!S.list.length)return;S.i=(i+S.list.length)%S.list.length;const s=S.list[S.i];
+ au.src=s.url;$('#title').textContent=s.title;$('#artist').textContent=s.artist||'未知歌手';$('#cv').src=s.cover;
+ const nb=$('#bg'+(bgFlip^=1)),ob=$('#bg'+(bgFlip^1));nb.src=s.cover;nb.classList.add('on');ob.classList.remove('on');
+ S.lines=[];S.cur=-2;buildLines();au.onloadedmetadata=()=>{if(s.plain)buildLines();$('#t1').textContent=fmt(au.duration)};
+ renderList();if(play)au.play().catch(()=>{})}
+function linesOf(s){if(s.lines)return s.lines;if(s.plain&&au.duration){const n=s.plain.length,d=au.duration;return s.plain.map((text,k)=>({t:d*.04+k*(d*.9/n),text}))}return[{t:0,text:'（没有找到歌词，把同名 .lrc 一起拖进来）'}]}
+function buildLines(){const s=S.list[S.i];S.lines=linesOf(s).map(l=>({...l}));const box=$('#lines');box.innerHTML='';
+ S.lines.forEach((l,k)=>{l.end=k+1<S.lines.length?S.lines[k+1].t:l.t+6;const el=document.createElement('div');el.className='line'+(l.text?'':' empty');
+  const chars=[...(l.text||'♪')];const dur=Math.min(l.end-l.t,Math.max(1.2,chars.length*.32));
+  l.ch=chars.map((c,j)=>{let a,b;if(l.words){let acc=0,w;for(w of l.words){if(j<acc+[...w.s].length)break;acc+=[...w.s].length}const wi=l.words.indexOf(w),wn=l.words[wi+1],ws=[...w.s].length,we=wn?wn.t:l.end;a=w.t+(we-w.t)*(j-acc)/ws;b=w.t+(we-w.t)*(j-acc+1)/ws}else{a=l.t+dur*j/chars.length;b=l.t+dur*(j+1)/chars.length}
+   const sp=document.createElement('span');sp.className='c';sp.textContent=c;el.appendChild(sp);return{a,b,sp}});
+  el.onclick=()=>{au.currentTime=l.t+.01;au.play()};box.appendChild(el);l.el=el;l.y=0;l.v=0;l.h=0;l.delay=0});
+ requestAnimationFrame(layout)}
+function layout(){let y=0;for(const l of S.lines){l.h=l.el.offsetHeight;l.top=y;y+=l.h+Math.max(18,l.h*.42)}S.cur=-2}
+const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+
+/* ---------------- ④ 跟着音乐呼吸：AnalyserNode 读低频能量，检测鼓点 ---------------- */
+let ctx,an,fd,avg=0,last=0,pulse=0,lvl=0;
+function initAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(au);an=ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.6;src.connect(an);an.connect(ctx.destination);fd=new Uint8Array(an.frequencyBinCount)}
+function listen(now){if(!an||au.paused){pulse*=.9;lvl*=.9;return}
+ an.getByteFrequencyData(fd);let lo=0,all=0;for(let i=1;i<12;i++)lo+=fd[i];lo/=11*255;for(let i=1;i<200;i++)all+=fd[i];all/=199*255;
+ avg+=(lo-avg)*.04;if(lo>avg*1.18&&lo>.32&&now-last>220){pulse=1;last=now}else pulse*=.9;lvl+=(all*2.2-lvl)*.2}
+
+/* ---------------- 每帧：歌词弹簧滚动 + 逐字点亮 ---------------- */
+let tPrev=performance.now();
+function frame(now){const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;listen(now);
+ const b=S.breath;document.documentElement.style.setProperty('--pulse',(pulse*b).toFixed(3));document.documentElement.style.setProperty('--lvl',Math.min(1,lvl*b).toFixed(3));
+ const t=au.currentTime||0;if(au.duration){$('#fill').style.width=(t/au.duration*100)+'%';$('#t0').textContent=fmt(t)}
+ if(S.lines.length){let c=-1;for(let k=0;k<S.lines.length;k++)if(S.lines[k].t<=t+.05)c=k;
+  if(c!==S.cur){const old=S.cur;S.cur=c;S.lines.forEach((l,k)=>{l.delay=old<-1?0:Math.max(0,k-Math.max(c,0))*.045+.0;l.el.classList.toggle('cur',k===c)})}
+  const H=$('#lyrics').clientHeight,target=(S.lines[Math.max(S.cur,0)]||{top:0}).top-H*.36;
+  for(let k=0;k<S.lines.length;k++){const l=S.lines[k];if(l.delay>0){l.delay-=dt}else{const K=150,C=19;const a=-K*(l.y-target)-C*l.v;l.v+=a*dt;l.y+=l.v*dt}
+   const d=k-S.cur,ad=Math.abs(d),isC=d===0;
+   l.el.style.transform=`translateY(${(l.top-l.y).toFixed(1)}px) scale(${isC?1:.94})`;
+   l.el.style.opacity=isC?1:Math.max(.16,.62-.11*ad);l.el.style.filter=isC?`drop-shadow(0 2px 8px rgba(10,12,30,.35)) drop-shadow(0 0 ${(14+10*lvl*S.breath).toFixed(1)}px rgba(235,240,255,.55))`:`blur(${Math.min(4.5,.9+ad*.8).toFixed(1)}px) drop-shadow(0 2px 8px rgba(10,12,30,.35))`;
+   if(ad<=1)for(const ch of l.ch){const f=t<=ch.a?0:t>=ch.b?1:(t-ch.a)/(ch.b-ch.a);ch.sp.style.setProperty('--f',k<S.cur?1:f.toFixed(3))}
+   else if(k<S.cur&&l.ch[0].sp.style.getPropertyValue('--f')!=='1')for(const ch of l.ch)ch.sp.style.setProperty('--f',1)}}
+ drawViz(now);requestAnimationFrame(frame)}
+
+/* ---------------- ② 边缘折射：位移贴图 (R=x, G=y, 128=不动) + feDisplacementMap，用作 backdrop-filter ---------------- */
+const chromium=!!window.chrome&&/Chrom(e|ium)|Edg\//.test(navigator.userAgent);
+function dispMap(w,h,r,bezel){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,hx=w/2,hy=h/2,rr=Math.min(r,hx,hy);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=i+.5-hx,py=j+.5-hy,qx=Math.abs(px)-(hx-rr),qy=Math.abs(py)-(hy-rr);let dist,nx,ny;
+  if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;dist=rr-l;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py)}else if(qx>qy){dist=rr-qx;nx=Math.sign(px);ny=0}else{dist=rr-qy;nx=0;ny=Math.sign(py)}
+  const t=Math.min(Math.max(dist/bezel,0),1),m=dist<0?0:Math.pow(1-t,2.4),k=(j*w+i)*4;d[k]=128-nx*m*127;d[k+1]=128-ny*m*127;d[k+2]=128;d[k+3]=255}
+ g.putImageData(im,0,0);return c.toDataURL()}
+function refract(){if(!chromium)return;const defs=$('#defs');defs.innerHTML='';
+ document.querySelectorAll('.glass:not(#lpg)').forEach((el,n)=>{const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(!w||!h||!el.offsetParent&&getComputedStyle(el).position!=='fixed')return;
+  const r=parseFloat(getComputedStyle(el).borderTopLeftRadius)||20,id='lg'+n;
+  const sc=S.refr*(1),cm={r:'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0',g:'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0',b:'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0'};
+  // 红绿蓝三个通道各弯不同的量 → 玻璃边上出现彩色色散
+  const ch=[['r',1.22],['g',1],['b',.8]].map(([c,k])=>`<feDisplacementMap in="b" in2="m" scale="${sc*k}" xChannelSelector="R" yChannelSelector="G" result="d${c}"/><feColorMatrix in="d${c}" type="matrix" values="${cm[c]}" result="c${c}"/>`).join('');
+  defs.insertAdjacentHTML('beforeend',`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--blur'))/2}" result="b"/><feImage href="${dispMap(w,h,r,Math.min(72,h*.32))}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>${ch}<feComposite in="cr" in2="cg" operator="arithmetic" k2="1" k3="1" result="rg"/><feComposite in="rg" in2="cb" operator="arithmetic" k2="1" k3="1" result="d"/><feColorMatrix in="d" type="saturate" values="1.35"/><feComponentTransfer><feFuncR type="linear" slope="1.1"/><feFuncG type="linear" slope="1.1"/><feFuncB type="linear" slope="1.1"/></feComponentTransfer></filter>`);
+  el.style.setProperty('--bf',`url(#${id})`);el.classList.toggle('refract',S.refr>0)})}
+
+/* ---------------- 界面 ---------------- */
+function renderList(){$('#items').innerHTML=S.list.map((s,k)=>`<div class="it${k===S.i?' on':''}" data-k="${k}"><img src="${s.cover}"><div><b>${s.title.replace(/</g,'&lt;')}</b><span>${(s.artist||'').replace(/</g,'&lt;')}</span></div></div>`).join('');document.querySelectorAll('#items .it').forEach(e=>e.onclick=()=>{initAudio();load(+e.dataset.k,true)})}
+const setIcon=()=>{$('#pi').innerHTML=au.paused?'<path d="M7 4v16l13-8z"/>':'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'};
+au.onplay=au.onpause=setIcon;au.onended=()=>load(S.i+1,true);
+$('#play').onclick=()=>{initAudio();ctx.resume();au.paused?au.play():au.pause()};
+$('#prev').onclick=()=>{initAudio();au.currentTime>3?au.currentTime=0:load(S.i-1,true)};$('#next').onclick=()=>{initAudio();load(S.i+1,true)};
+$('#bar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(au.duration)au.currentTime=(e.clientX-r.left)/r.width*au.duration};
+document.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();$('#play').click()}if(e.code==='ArrowRight')au.currentTime+=5;if(e.code==='ArrowLeft')au.currentTime-=5};
+const tog=(b,p)=>$(b).onclick=()=>{const on=!$(p).classList.contains('show');document.querySelectorAll('aside').forEach(a=>a.classList.remove('show'));if(on){$(p).classList.add('show');refract()}};
+tog('#bList','#list');tog('#bSet','#set');$('#bAdd').onclick=()=>$('#file').click();$('#file').onchange=e=>{initAudio();addFiles([...e.target.files])};
+let dc=0;addEventListener('dragenter',e=>{e.preventDefault();dc++;$('#drop').classList.add('show')});addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').classList.remove('show')}});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').classList.remove('show');initAudio();addFiles([...e.dataTransfer.files])});
+const bind=(id,v,f)=>{const el=$(id),o=$(v);const u=()=>{o.textContent=el.value;f(+el.value)};el.oninput=u;u()};
+bind('#sR','#vR',x=>{S.refr=x;refract()});bind('#sB','#vB',x=>{document.documentElement.style.setProperty('--blur',x+'px');refract()});bind('#sP','#vP',x=>S.breath=x/100);
+let rt;const repaint=()=>document.querySelectorAll('.glass').forEach(e=>{e.style.display='none';void e.offsetHeight;e.style.display=''});
+const relay=()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();refract();repaint()},150)};addEventListener('resize',relay);
+// 玻璃尺寸变了（字体加载、布局完成）就重算折射贴图，否则贴图和面板对不齐
+if(window.ResizeObserver){const ro=new ResizeObserver(relay);document.querySelectorAll('#now,#lpg').forEach(e=>ro.observe(e))}document.fonts&&document.fonts.ready.then(relay);
+
+/* ---------------- ④ 发光频谱 + 波浪线：读 AnalyserNode 的真实频谱 ---------------- */
+const vz=$('#viz'),vg=vz.getContext('2d');
+function drawViz(now){const dpr=devicePixelRatio||1,W=vz.clientWidth,H=vz.clientHeight;if(!W)return;if(vz.width!==W*dpr){vz.width=W*dpr;vz.height=H*dpr}
+ vg.setTransform(dpr,0,0,dpr,0,0);vg.clearRect(0,0,W,H);const n=Math.max(24,Math.floor(W/16)),bw=W/n,p=pulse*S.breath,on=an&&!au.paused,t=now/1000;
+ vg.fillStyle='rgba(255,255,255,.88)';vg.shadowColor=`rgba(225,232,255,${.5+.4*p})`;vg.shadowBlur=10;
+ for(let k=0;k<n;k++){const u=k/(n-1),env=.25+.75*Math.sin(u*Math.PI)**1.5,mi=Math.min(n-1-k,k),v=on?fd[2+Math.floor(mi/(n/2)*120)]/255:.12+.08*Math.sin(t*2+k);
+  const h=4+H*.5*env*Math.min(1,v*1.1+.25*p),x=k*bw+bw*.3;vg.beginPath();vg.roundRect(x,H*.28-h/2,bw*.4,h,bw*.2);vg.fill()}
+ vg.shadowBlur=8;vg.shadowColor='rgba(230,236,255,.8)';
+ for(const [ph,a,col,lw] of [[0,18+30*p,'rgba(255,255,255,.95)',3],[1.7,12+22*p,'rgba(220,230,255,.5)',2]]){vg.beginPath();vg.strokeStyle=col;vg.lineWidth=lw;
+  for(let k=0;k<=100;k++){const u=k/100,env=Math.sin(u*Math.PI),amp=a*(on?.5+lvl:.4),y=H*.68+env*amp*(Math.sin(u*9+t*3.3+ph)*.6+Math.sin(u*23-t*5+ph*2)*.4);k?vg.lineTo(u*W,y):vg.moveTo(u*W,y)}vg.stroke()}
+ vg.shadowBlur=0}
+$('#bokeh').innerHTML=Array.from({length:14},(_,k)=>{const r=30+90*Math.random()**2;return`<i style="left:${Math.random()*100}%;top:${10+Math.random()*80}%;width:${2*r}px;height:${2*r}px;margin:-${r}px;--c:${['255,214,170','235,225,255','255,255,255','200,230,255'][k%4]};--d:${6+Math.random()*8}s;animation-delay:-${Math.random()*8}s"></i>`}).join('');
+DEMO.forEach(d=>{const{url,lines}=synth(d);S.list.push({title:d.title,artist:d.artist,url,cover:paintCover(d),lines})});
+load(0,false);refract();requestAnimationFrame(frame);setTimeout(relay,600);
+if(location.hash==='#demo'){au.currentTime=0;au.muted=true;au.play().then(()=>{au.currentTime=d0()}).catch(()=>{});function d0(){return 240/96*7+.4}}
+</script>
+</body>
+</html>

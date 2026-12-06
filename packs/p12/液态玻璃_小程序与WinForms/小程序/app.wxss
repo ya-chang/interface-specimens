@@ -1,0 +1,23 @@
+page {
+  background: #eef0f3;
+  color: #1c1c1e;
+  font-family: -apple-system, "PingFang SC", "HarmonyOS Sans SC", sans-serif;
+}
+
+/* 分段切换：两页共用 */
+.seg {
+  position: fixed;
+  left: 50%;
+  width: 440rpx;
+  margin-left: -220rpx;
+  height: 80rpx;
+  display: flex;
+  z-index: 10;
+}
+.seg-i {
+  flex: 1;
+  line-height: 80rpx;
+  text-align: center;
+  font-size: 26rpx;
+  border-radius: 40rpx;
+}

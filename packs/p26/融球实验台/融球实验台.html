@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>融球实验台</title>
+<style>
+  :root { --bg:#E9EAEE; --paper:#FBFBFC; --ink:#121318; --gray:#6A6E78; --line:#D5D7DD; --acc:#3D5AFE; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: "PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  header { padding:36px 48px 8px; }
+  h1 { font-family: "Noto Serif SC","Songti SC",serif; font-size:44px; margin:0; letter-spacing:2px; }
+  header p { color:var(--gray); margin:10px 0 0; font-size:16px; }
+  .tabs { display:flex; gap:10px; padding:18px 48px; }
+  .tab { border:1px solid var(--line); background:#fff; border-radius:999px; padding:10px 22px; font-size:16px; cursor:pointer; color:var(--ink); }
+  .tab.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .lab { display:none; grid-template-columns: minmax(0,1fr) 320px; gap:24px; padding:0 48px 32px; }
+  .lab.on { display:grid; }
+  .stage { position:relative; height:520px; border-radius:28px; overflow:hidden; background:#fff; box-shadow:0 24px 60px rgba(20,24,40,.12); border:4px solid #fff; touch-action:none; }
+  .panel { background:rgba(255,255,255,.75); border:1px solid #fff; border-radius:24px; padding:24px; box-shadow:0 20px 50px rgba(20,24,40,.08); }
+  .panel h3 { margin:0 0 6px; font-size:18px; }
+  .panel .hint { color:var(--gray); font-size:14px; line-height:1.6; margin:0 0 18px; }
+  label { display:block; font-size:15px; font-weight:600; margin:18px 0 8px; }
+  label b { color:var(--acc); font-family: Inter, Consolas, monospace; margin-left:8px; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1; border:1px solid var(--line); background:#fff; border-radius:12px; padding:8px 6px; cursor:pointer; font-size:14px; }
+  .seg button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  pre { background:#16181E; color:#E8EAF0; border-radius:14px; padding:14px 16px; font-size:13px; line-height:1.6; overflow:auto; margin:18px 0 0; }
+  /* CSS 版：父层对比度 + 子层模糊 */
+  #goo { position:absolute; inset:0; background:#fff; }
+  #goo .blurwrap { position:absolute; inset:0; }
+  #goo .ball { position:absolute; border-radius:50%; background:#000; cursor:grab; }
+  #gl { width:100%; height:100%; display:block; cursor:grab; }
+  .readout { position:absolute; left:16px; bottom:14px; font: 600 14px Inter, Consolas, monospace; color:var(--gray); background:rgba(255,255,255,.8); padding:6px 10px; border-radius:10px; }
+  section.about { margin:8px 48px 48px; padding:24px 28px; border-radius:24px; background:var(--paper); line-height:1.8; font-size:15px; }
+  section.about h2 { font-size:20px; margin:0 0 8px; }
+  @media (max-width: 860px) { .lab.on { grid-template-columns: 1fr; } header, .tabs, .lab { padding-left:16px; padding-right:16px; } section.about { margin:8px 16px 32px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>融球实验台</h1>
+  <p>拖动画面里的球，看它们怎么粘在一起、又怎么断开。两种做法：CSS 取巧版，和 WebGL 正经版。</p>
+</header>
+<div class="tabs">
+  <button class="tab on" data-t="css">CSS 版 · 模糊 + 对比度</button>
+  <button class="tab" data-t="gl">WebGL 版 · 场 / 门槛 / 平滑最小值</button>
+</div>
+
+<div class="lab on" id="lab-css">
+  <div class="stage"><div id="goo"><div class="blurwrap" id="blurwrap"></div></div><div class="readout" id="cssread"></div></div>
+  <div class="panel">
+    <h3>两行 CSS</h3>
+    <p class="hint">第一步给所有圆加模糊，边缘变成一圈光晕；第二步把整层的对比度拉高，光晕叠够了的地方变实，桥就出来了。</p>
+    <label>模糊 <b id="v-blur"></b></label><input id="blur" type="range" min="0" max="50" value="24">
+    <label>对比度 <b id="v-con"></b></label><input id="con" type="range" min="1" max="60" value="30">
+    <label>球的大小 <b id="v-size"></b></label><input id="size" type="range" min="40" max="160" value="100">
+    <label>自动漂浮</label><div class="seg"><button id="float-on" class="on">开</button><button id="float-off">关</button></div>
+    <pre id="csscode"></pre>
+  </div>
+</div>
+
+<div class="lab" id="lab-gl">
+  <div class="stage"><canvas id="gl"></canvas><div class="readout" id="glread"></div></div>
+  <div class="panel">
+    <h3>不画边，画场</h3>
+    <p class="hint">每个球像一盏灯，屏幕上每个点把所有灯的光加起来，超过门槛就涂色。切到“平滑最小值”，用距离场 + 融合范围 k 来控制两个形状多远开始融合。</p>
+    <label>算法</label><div class="seg"><button data-a="0" class="on">场求和</button><button data-a="1">平滑最小值</button></div>
+    <label>显示</label><div class="seg"><button data-v="0" class="on">填色</button><button data-v="1">场</button><button data-v="2">等高线</button><button data-v="3">像素格</button></div>
+    <label>门槛 <b id="v-thr"></b></label><input id="thr" type="range" min="20" max="300" value="100">
+    <label>融合范围 k <b id="v-k"></b></label><input id="k" type="range" min="0" max="240" value="80">
+    <label>球的大小 <b id="v-r"></b></label><input id="r" type="range" min="30" max="140" value="80">
+    <pre id="glcode"></pre>
+  </div>
+</div>
+
+<section class="about">
+  <h2>怎么用</h2>
+  双击这个 HTML 文件就能打开，不需要安装任何东西。“片段”文件夹里有两份最小可用的代码：<b>最简CSS融球.html</b> 可以直接复制进你的网页；<b>场求和与平滑最小值.glsl</b> 是 WebGL 版的核心着色器。<br>
+  门槛：场求和模式下，一个点的光加起来大于门槛才涂色。门槛调低，球显得更胖、更容易粘；调高，球变瘦、更难粘。<br>
+  融合范围 k：平滑最小值模式下，k 越大，两个形状隔得越远就开始互相吸；k = 0 时就是普通的并集，贴上了也只是硬拼在一起。
+</section>
+<section class="about">
+  <h2>作者</h2>
+  融球实验台由 画心人（simot0etf）制作，配合视频《苹果的融球，是怎么做出来的》。欢迎学习、改造、用在自己的作品里；转载或二次分发请注明出处 画心人（simot0etf）。
+</section>
+
+<script>
+(() => {
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('lab-css').classList.toggle('on', b.dataset.t === 'css');
+    document.getElementById('lab-gl').classList.toggle('on', b.dataset.t === 'gl');
+    resizeGL();
+  });
+  const $ = id => document.getElementById(id);
+
+  /* ---------- drag helper ---------- */
+  function draggable(stage, balls, toLocal) {
+    let hit = null;
+    stage.addEventListener('pointerdown', e => {
+      const p = toLocal(e); let best = 1e9;
+      balls.forEach(b => { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < b.r * 1.3 && d < best) { best = d; hit = b; } });
+      if (hit) { hit.held = true; stage.setPointerCapture(e.pointerId); }
+    });
+    stage.addEventListener('pointermove', e => { if (!hit) return; const p = toLocal(e); hit.x = p.x; hit.y = p.y; });
+    const up = () => { if (hit) hit.held = false; hit = null; };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  }
+
+  /* ---------- CSS lab ---------- */
+  const goo = $('goo'), wrap = $('blurwrap');
+  const cb = [{x: .3, y: .5, s: 1}, {x: .55, y: .45, s: .8}, {x: .72, y: .6, s: .6}, {x: .45, y: .7, s: .5}];
+  let floatOn = true, t0 = performance.now();
+  const els = cb.map(() => { const d = document.createElement('div'); d.className = 'ball'; wrap.appendChild(d); return d; });
+  const cssBalls = cb.map(b => ({x: 0, y: 0, r: 0, held: false, bx: b.x, by: b.y, s: b.s}));
+  function cssLocal(e) { const r = goo.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  draggable(goo.parentElement, cssBalls, cssLocal);
+  $('float-on').onclick = () => { floatOn = true; $('float-on').classList.add('on'); $('float-off').classList.remove('on'); };
+  $('float-off').onclick = () => { floatOn = false; $('float-off').classList.add('on'); $('float-on').classList.remove('on'); };
+  let cssInit = false;
+  function cssFrame(now) {
+    const W = goo.clientWidth, H = goo.clientHeight; if (!W) return;
+    const blur = +$('blur').value, con = +$('con').value, size = +$('size').value, t = (now - t0) / 1000;
+    $('v-blur').textContent = blur + 'px'; $('v-con').textContent = con; $('v-size').textContent = size + 'px';
+    wrap.style.filter = `blur(${blur}px)`; goo.style.filter = `contrast(${con})`;
+    cssBalls.forEach((b, i) => {
+      if (!cssInit) { b.x = b.bx * W; b.y = b.by * H; }
+      b.r = size * b.s;
+      if (floatOn && !b.held) { b.x += Math.cos(t * (0.6 + i * 0.17) + i) * 0.9; b.y += Math.sin(t * (0.5 + i * 0.13) + i * 2) * 0.7; }
+      b.x = Math.max(b.r, Math.min(W - b.r, b.x)); b.y = Math.max(b.r, Math.min(H - b.r, b.y));
+      const el = els[i]; el.style.width = el.style.height = 2 * b.r + 'px'; el.style.left = b.x - b.r + 'px'; el.style.top = b.y - b.r + 'px';
+    });
+    cssInit = true;
+    $('cssread').textContent = `blur ${blur}px · contrast ${con}`;
+    $('csscode').textContent = `.stage { background:#fff; filter: contrast(${con}); }\n.balls { filter: blur(${blur}px); }\n.ball  { background:#000; border-radius:50%; }`;
+  }
+
+  /* ---------- WebGL lab ---------- */
+  const cv = $('gl'); const gl = cv.getContext('webgl', {antialias: false});
+  const N = 5; const glBalls = [{x: .32, y: .5, s: 1}, {x: .58, y: .48, s: .85}, {x: .74, y: .66, s: .6}, {x: .5, y: .28, s: .5}, {x: .2, y: .75, s: .45}].map(b => ({...b, held: false, x0: b.x, y0: b.y, r: 0}));
+  let algo = 0, view = 0, glInit = false;
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { algo = +b.dataset.a; document.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x === b)); });
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { view = +b.dataset.v; document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b)); });
+  const VS = 'attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }';
+  const FS = `precision highp float;
+uniform vec2 R; uniform vec3 B[${N}]; uniform float thr, k, dpr; uniform int algo, view;
+float sumF(vec2 p){ float s=0.; for(int i=0;i<${N};i++){ vec2 d=p-B[i].xy; s+=B[i].z*B[i].z/(dot(d,d)+1.); } return s; }
+float smin(float a,float b,float k){ if(k<=.01) return min(a,b); float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+float sdf(vec2 p){ float d=1e5; for(int i=0;i<${N};i++){ d=smin(d, length(p-B[i].xy)-B[i].z, k); } return d; }
+/* unify both as: inside > 0, value v, gradient-based AA */
+float val(vec2 p){ return algo==0 ? sumF(p)-thr : -sdf(p); }
+void main(){
+  vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y)/dpr;
+  float v = val(p); float g = length(vec2(val(p+vec2(1.,0.))-val(p-vec2(1.,0.)), val(p+vec2(0.,1.))-val(p-vec2(0.,1.))))*.5+1e-5;
+  float inside = clamp(v/g+.5,0.,1.);
+  vec3 bg = vec3(1.), acc = vec3(.239,.353,.996), ink = vec3(.07,.075,.094);
+  vec3 col = bg;
+  if(view==1){ float f = algo==0 ? sumF(p) : exp(-max(sdf(p),0.)/60.); col = mix(vec3(.055,.06,.075), vec3(.42,.5,1.), 1.-exp(-f*1.1)); col = mix(col, vec3(1.), (1.-smoothstep(1.,2.2,abs(v)/g))); }
+  else if(view==2){ col = bg; for(int i=1;i<5;i++){ float L = algo==0 ? thr*float(i)*.25 : float(i-4)*-30.; float vv = algo==0 ? sumF(p) : -sdf(p); float gg = algo==0 ? g : 1.; col = mix(col, vec3(.6,.63,.7), (1.-smoothstep(.6,1.6,abs(vv-L)/gg))*.8); } col = mix(col, acc, inside*.9); }
+  else if(view==3){ float cs=28.; vec2 c=(floor(p/cs)+.5)*cs; bool on = val(c)>0.; vec2 q=abs(fract(p/cs)-.5); float box=1.-smoothstep(.40,.44,max(q.x,q.y)); col = mix(vec3(.93,.94,.96), on?acc:vec3(1.), box); }
+  else { col = mix(bg, ink, inside); }
+  gl_FragColor = vec4(col,1.);
+}`;
+  let prog = null, U = {};
+  if (gl) {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    ['R','B','thr','k','dpr','algo','view'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  } else { $('glread').textContent = '这个浏览器不支持 WebGL'; }
+  function resizeGL() { const d = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; }
+  function glLocal(e) { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  draggable(cv.parentElement, glBalls, glLocal);
+  window.addEventListener('resize', resizeGL);
+  function glFrame(now) {
+    if (!gl || !cv.clientWidth) return;
+    if (cv.width !== Math.round(cv.clientWidth * Math.min(2, devicePixelRatio || 1))) resizeGL();
+    const W = cv.clientWidth, H = cv.clientHeight, t = now / 1000;
+    const thr = +$('thr').value / 100, k = +$('k').value, r = +$('r').value;
+    $('v-thr').textContent = thr.toFixed(2); $('v-k').textContent = k; $('v-r').textContent = r + 'px';
+    const B = new Float32Array(N * 3);
+    glBalls.forEach((b, i) => {
+      if (!glInit) { b.x = b.x0 * W; b.y = b.y0 * H; }
+      b.r = r * b.s;
+      if (!b.held) { b.x += Math.cos(t * (0.5 + i * 0.15) + i) * 0.6; b.y += Math.sin(t * (0.4 + i * 0.12) + i * 2) * 0.5; }
+      b.x = Math.max(b.r, Math.min(W - b.r, b.x)); b.y = Math.max(b.r, Math.min(H - b.r, b.y));
+      B.set([b.x, b.y, b.r], i * 3);
+    });
+    glInit = true;
+    gl.viewport(0, 0, cv.width, cv.height);
+    gl.uniform2f(U.R, cv.width, cv.height); gl.uniform3fv(U.B, B); gl.uniform1f(U.thr, thr); gl.uniform1f(U.k, k); gl.uniform1f(U.dpr, cv.width / W);
+    gl.uniform1i(U.algo, algo); gl.uniform1i(U.view, view);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const a = glBalls[0], b = glBalls[1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const f = glBalls.reduce((s, q) => s + q.r * q.r / ((mx - q.x) ** 2 + (my - q.y) ** 2 + 1), 0);
+    $('glread').textContent = algo === 0 ? `两颗大球中间那一点：场值 ${f.toFixed(2)} ${f > thr ? '> 门槛，已经长出桥' : '< 门槛，还没粘上'}` : `融合范围 k = ${k}${k === 0 ? '（普通并集）' : ''}`;
+    $('glcode').textContent = algo === 0 ? `// 场求和\nsum += r*r / 距离²\n涂色 = sum > ${thr.toFixed(2)}` : `// 平滑最小值\nd = smin(d1, d2, k = ${k})\n涂色 = d < 0`;
+  }
+  function loop(now) { cssFrame(now); glFrame(now); requestAnimationFrame(loop); }
+  resizeGL(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

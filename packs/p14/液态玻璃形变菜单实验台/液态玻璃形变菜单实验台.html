@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>液态玻璃形变菜单实验台 · 画心人</title>
+<style>
+  :root { --acc: #F2B544; --ink: #F4F1EA; --dim: rgba(244,241,234,.55); --line: rgba(244,241,234,.16); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0B0B0D; color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  header { padding: 22px 28px 6px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: 2px; }
+  header p { margin: 6px 0 0; color: var(--dim); font-size: 14px; }
+  main { display: flex; gap: 22px; padding: 16px 28px 28px; flex-wrap: wrap; }
+  #stage { position: relative; width: 960px; max-width: 100%; aspect-ratio: 960 / 600; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); flex: 0 0 auto; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ov { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform-origin: 0 0; pointer-events: none; }
+  .hit { position: absolute; pointer-events: auto; cursor: pointer; border-radius: 50%; }
+  .ico { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  #menu { position: absolute; overflow: hidden; }
+  #menuIn { position: absolute; width: 320px; height: 270px; left: 0; top: 0; transform-origin: 50% 50%; }
+  #menuIn div { height: 82px; display: flex; align-items: center; padding-left: 36px; font-size: 28px; font-weight: 700; border-top: 1px solid rgba(244,241,234,.14); }
+  #menuIn div:first-child { border-top: 0; margin-top: 12px; }
+  aside { width: 300px; display: flex; flex-direction: column; gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: rgba(244,241,234,.03); }
+  .card h3 { margin: 0 0 10px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .card h3 small { color: var(--dim); font-weight: 400; font-size: 12px; }
+  label { display: block; font-size: 13px; color: var(--dim); margin-top: 8px; }
+  label span { float: right; color: var(--acc); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .sw { position: relative; width: 44px; height: 24px; border-radius: 12px; background: #2A2A2D; cursor: pointer; flex: 0 0 auto; }
+  .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 9px; background: #888; transition: .2s; }
+  .sw.on { background: var(--acc); } .sw.on::after { left: 23px; background: #1A1408; }
+  button { background: var(--acc); color: #1A1408; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .row { display: flex; gap: 8px; }
+  footer { padding: 0 28px 28px; color: var(--dim); font-size: 13px; line-height: 1.8; }
+  footer b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>液态玻璃形变菜单实验台</h1>
+  <p>点工具栏右边的 ⋮ 打开菜单，再点菜单或空白处关上。右边三招可以单独关掉，看看少了哪一招会怎样。</p>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="gl" width="960" height="600"></canvas>
+    <div id="ov">
+      <svg class="ico" style="left:300px;top:110px" viewBox="0 0 30 30"><rect x="7" y="7" width="16" height="13" rx="2" fill="none" stroke="#F4F1EA" stroke-width="2.4"/><line x1="5" y1="23" x2="25" y2="23" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg class="ico" style="left:420px;top:110px" viewBox="0 0 30 30"><circle cx="13" cy="13" r="7" fill="none" stroke="#F4F1EA" stroke-width="2.4"/><line x1="18.5" y1="18.5" x2="24" y2="24" stroke="#F4F1EA" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg class="ico" style="left:520px;top:110px" viewBox="0 0 30 30"><rect x="6" y="8" width="18" height="15" rx="3" fill="none" stroke="#F4F1EA" stroke-width="2.4"/><line x1="6" y1="13" x2="24" y2="13" stroke="#F4F1EA" stroke-width="2.4"/></svg>
+      <svg id="dots" class="ico" style="left:620px;top:110px" viewBox="0 0 30 30"><circle cx="15" cy="9" r="2.3" fill="#F4F1EA"/><circle cx="15" cy="15" r="2.3" fill="#F4F1EA"/><circle cx="15" cy="21" r="2.3" fill="#F4F1EA"/></svg>
+      <div id="menu"><div id="menuIn"><div>日期跳转</div><div>课程表</div><div>设置</div></div></div>
+      <div class="hit" id="hitMore" style="left:590px;top:80px;width:60px;height:60px"></div>
+    </div>
+  </div>
+  <aside>
+    <div class="row"><button id="toggle">打开 / 关上</button><button class="ghost" id="auto">自动循环</button></div>
+    <div class="card"><h3>① 融合 <small>smooth-min</small><i class="sw on" data-k="merge"></i></h3>
+      <label>融合半径 k <span id="vk">40</span></label><input type="range" id="k" min="0" max="90" value="40">
+    </div>
+    <div class="card"><h3>② 形变 <small>弹簧 + 拉长</small><i class="sw on" data-k="morph"></i></h3>
+      <label>弹簧刚度 <span id="vs">190</span></label><input type="range" id="stiff" min="60" max="400" value="190">
+      <label>阻尼 <span id="vd">15</span></label><input type="range" id="damp" min="6" max="40" value="15">
+      <label>飞行拉长 <span id="vst">0.28</span></label><input type="range" id="stretch" min="0" max="60" value="28">
+    </div>
+    <div class="card"><h3>③ 内容 <small>模糊过渡</small><i class="sw on" data-k="content"></i></h3>
+      <label>最大模糊 <span id="vb">12</span>px</label><input type="range" id="blur" min="0" max="24" value="12">
+    </div>
+    <div class="card"><h3>慢放 0.25× <i class="sw" data-k="slow"></i></h3><label>看清鼓包 → 拉丝 → 断开 → 飞行 → 展开</label></div>
+  </aside>
+</main>
+<footer>
+  <b>三招关掉会怎样：</b>关掉融合，水珠直接从按钮上“跳”出来，没有脖子；关掉形变，菜单匀速放大，没有回弹也没有重量；关掉内容，字跟着形状一起被拉扭。<br>
+  画面里的界面是示意，代码可以学习、修改、商用；转载请注明出处 画心人（simot0etf）。
+</footer>
+
+<script>
+/* ---------- geometry (design space 960 x 600) ---------- */
+const BX = 520, BY = 110, BW = 300, BH = 80, LBX = 300;
+const MORE = {x: 620, y: 110};
+const MX = 560, MY = 360, MW = 320, MH = 270, MR = 40;
+const S = {merge: true, morph: true, content: true, slow: false, k: 40, stiff: 190, damp: 15, stretch: 0.28, blur: 12};
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const lin = (x, a, b) => clamp01((x - a) / (b - a));
+const ease = (x, a, b) => { const t = lin(x, a, b); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const easeOut = (x, a, b) => 1 - Math.pow(1 - lin(x, a, b), 3);
+const mix = (a, b, t) => a + (b - a) * t;
+/** damped spring 0 -> 1, t in frames (30 fps) */
+function spring(t, k, c) {
+  if (t <= 0) return 0;
+  const s = t / 30, w0 = Math.sqrt(k), z = c / (2 * w0);
+  if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * s) * (Math.cos(wd * s) + (z * w0 / wd) * Math.sin(wd * s)); }
+  return 1 - Math.exp(-w0 * s) * (1 + w0 * s);
+}
+const circ = (x, y, d) => ({x, y, w: d, h: d, r: d / 2});
+/** open: t = frames since tap. bulge 0–7, thin 7–14, fly 14–26, bloom 26+ */
+function openGeo(t) {
+  if (t < 0) return null;
+  let d;
+  const st = S.morph ? S.stretch : 0;
+  if (!S.merge && t < 14) t = 14; // no merge: skip bulge / pinch-off
+  if (t < 7) { const e = ease(t, 0, 7); d = circ(MORE.x, BY + mix(20, 46, e), mix(8, 58, e)); }
+  else if (t < 14) { const e = Math.pow(lin(t, 7, 14), 1.5); const w = mix(58, 44, e), h = mix(58, 70, e); d = {x: MORE.x, y: mix(BY + 46, BY + 128, e), w, h, r: w / 2}; }
+  else if (t < 26) {
+    const e = easeOut(t, 14, 26), s = 1 + st * Math.sin(Math.PI * lin(t, 14, 26));
+    const w = mix(S.merge ? 44 : 20, 150, e) / Math.sqrt(s), h = mix(S.merge ? 70 : 20, 150, e) * s;
+    d = {x: mix(MORE.x, MX, e), y: mix(BY + (S.merge ? 128 : 0), MY - 45, e), w, h, r: Math.min(w, h) / 2};
+  } else {
+    const s = S.morph ? spring(t - 26, S.stiff, S.damp) : lin(t, 26, 40);
+    d = {x: MX, y: mix(MY - 45, MY, s), w: mix(150, MW, s), h: mix(150, MH, s), r: Math.max(14, mix(75, MR, s))};
+  }
+  return {d, blur: S.content ? mix(S.blur, 0, ease(t, 28, 42)) : 0, o: ease(t, 9, 20), sq: 0, more: 1 - ease(t, 0, 8)};
+}
+/** close: shrink 0–10, fly back 10–20, merge 20–30 (capsule wobbles) */
+function closeGeo(t) {
+  let d = null;
+  const st = S.morph ? S.stretch * 0.9 : 0;
+  if (t < 10) { const e = ease(t, 0, 10); d = {x: MX, y: mix(MY, MY - 45, e), w: mix(MW, 150, e), h: mix(MH, 150, e), r: mix(MR, 75, e)}; }
+  else if (t < 20) { const e = ease(t, 10, 20), s = 1 + st * Math.sin(Math.PI * e); const w = mix(150, 52, e) / Math.sqrt(s), h = mix(150, 52, e) * s; d = {x: mix(MX, MORE.x, e), y: mix(MY - 45, BY + (S.merge ? 96 : 0), e), w, h, r: Math.min(w, h) / 2}; }
+  else if (t < 30 && S.merge) { const e = ease(t, 20, 30); d = circ(MORE.x, mix(BY + 96, BY + 6, e), mix(52, 4, e)); }
+  const sq = S.merge && S.morph && t > 24 ? 0.07 * Math.sin((t - 24) * 0.75) * Math.exp(-(t - 24) / 9) : 0;
+  return {d, blur: S.content ? S.blur * ease(t, 0, 8) : 0, o: 1 - ease(t, 8, 16), sq, more: ease(t, S.merge ? 22 : 16, S.merge ? 32 : 24)};
+}
+
+/* ---------- backdrop: a dark calendar page drawn once ---------- */
+const bg = document.createElement('canvas'); bg.width = 960; bg.height = 600;
+(function paint(c) {
+  c.fillStyle = '#0D0D0F'; c.fillRect(0, 0, 960, 600);
+  const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+  c.fillStyle = 'rgba(244,241,234,.07)'; rr(180, 196, 600, 52, 26); c.fill();
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 22px "Microsoft YaHei", sans-serif'; c.fillStyle = 'rgba(244,241,234,.75)';
+  ['周', '日', '日程'].forEach((t, i) => c.fillText(t, 280 + i * 200, 222));
+  c.font = '18px "Microsoft YaHei", sans-serif'; c.fillStyle = 'rgba(244,241,234,.5)';
+  '一二三四五六日'.split('').forEach((t, i) => c.fillText(t, 120 + i * 120, 290));
+  c.font = '700 30px "Microsoft YaHei", sans-serif';
+  for (let i = 0; i < 7; i++) { if (i === 6) { c.fillStyle = '#F2B544'; rr(120 + i * 120 - 32, 310, 64, 52, 16); c.fill(); c.fillStyle = '#16120A'; } else c.fillStyle = 'rgba(244,241,234,.85)'; c.fillText(String(i + 1), 120 + i * 120, 337); }
+  const cs = [[0, 0, 2, '高数', '#F2B544'], [1, 1, 2, '英语', '#C9C2B4'], [2, 0, 1, '物理', '#D98F5C'], [3, 1, 2, '设计', '#F2B544'], [4, 0, 2, '体育', '#8FA383'], [5, 1, 1, '社团', '#C9C2B4'], [6, 0, 2, '自习', '#D98F5C']];
+  c.font = '700 18px "Microsoft YaHei", sans-serif'; c.textAlign = 'left';
+  for (const [col, row, n, t, k] of cs) { const x = 60 + col * 120 + 6, y = 390 + row * 90; c.fillStyle = k + '38'; rr(x, y, 108, n * 90 - 12, 14); c.fill(); c.fillStyle = k; c.fillRect(x, y + 10, 4, n * 90 - 32); c.fillStyle = 'rgba(244,241,234,.88)'; c.fillText(t, x + 16, y + 26); }
+})(bg.getContext('2d'));
+
+/* ---------- WebGL liquid glass: SDF rounded rects, smooth-min merge, edge refraction ---------- */
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', {premultipliedAlpha: false});
+const MAXN = 4;
+const VS = 'attribute vec2 a; varying vec2 v; void main(){ v = vec2(a.x*.5+.5, .5-a.y*.5); gl_Position = vec4(a,0.,1.); }';
+const FS = `precision highp float;
+uniform sampler2D T; uniform vec2 R; uniform int N; uniform vec4 B[${MAXN}]; uniform vec4 P[${MAXN}]; uniform float K; varying vec2 v;
+float sdRB(vec2 p, vec2 b, float r){ r = min(r, min(b.x,b.y)); vec2 q = abs(p)-b+r; return min(max(q.x,q.y),0.) + length(max(q,0.)) - r; }
+float smin(float a, float b, float k){ if(k <= .01) return min(a,b); float h = clamp(.5+.5*(b-a)/k, 0., 1.); return mix(b,a,h) - k*h*(1.-h); }
+float scene(vec2 p, float L){ float d = 1e5; for(int i=0;i<${MAXN};i++){ if(i>=N) break; if(abs(P[i].y-L)>.5) continue; d = smin(d, sdRB(p-B[i].xy, B[i].zw, P[i].x), K); } return d; }
+vec3 tap(vec2 px, vec2 ca){ vec2 u = px/R, c = ca/R; return vec3(texture2D(T, clamp(u+c,.001,.999)).r, texture2D(T, clamp(u,.001,.999)).g, texture2D(T, clamp(u-c,.001,.999)).b); }
+vec4 glass(vec2 p, float L){
+  float d = scene(p, L); if(d > 3.) return vec4(0.);
+  float e = 1.; vec2 g = normalize(vec2(scene(p+vec2(e,0.),L)-scene(p-vec2(e,0.),L), scene(p+vec2(0.,e),L)-scene(p-vec2(0.,e),L)) + 1e-6);
+  float t = clamp(-d/44., 0., 1.); float k = pow(1. - pow(t, .3), 2.);
+  vec2 bp = p - g*k*30.; vec2 ca = -g*k*6.;
+  vec3 s = (tap(bp,ca) + tap(bp+vec2(1.,0.),ca) + tap(bp-vec2(1.,0.),ca) + tap(bp+vec2(0.,1.),ca) + tap(bp-vec2(0.,1.),ca)) / 5.;
+  vec3 col = s*1.06 + vec3(.03,.026,.02); col = mix(col, vec3(1.,.985,.96), .06);
+  float rim = 1. - smoothstep(0., 5., -d); vec2 Ld = vec2(cos(-2.2), sin(-2.2));
+  col += .45*rim*pow(max(dot(g,Ld),0.),2.) + .2*rim*pow(max(dot(g,-Ld),0.),3.);
+  float line = 1. - smoothstep(0., 1.4, abs(d)); col = mix(col, vec3(1.), line*.7);
+  return vec4(col, max(1. - smoothstep(-.8,.8,d), line*.7));
+}
+void main(){ vec2 p = v*R; vec3 c = texture2D(T, v).rgb; vec4 a = glass(p,0.); c = mix(c,a.rgb,a.a); vec4 b = glass(p,1.); c = mix(c,b.rgb,b.a); gl_FragColor = vec4(c,1.); }`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+['MIN_FILTER', 'MAG_FILTER'].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.LINEAR));
+['WRAP_S', 'WRAP_T'].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl.CLAMP_TO_EDGE));
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bg);
+const U = {}; ['T', 'R', 'N', 'B', 'P', 'K'].forEach((n) => U[n] = gl.getUniformLocation(prog, n));
+
+/* ---------- state ---------- */
+let open = false, tOpen = -1e9, tClose = -1e9, clock = 0, autoOn = false, autoT = 0;
+function toggle() { if (open) { open = false; tClose = clock; } else { open = true; tOpen = clock; } }
+document.getElementById('toggle').onclick = toggle;
+document.getElementById('hitMore').onclick = (e) => { e.stopPropagation(); if (!open) toggle(); };
+document.getElementById('stage').onclick = () => { if (open) toggle(); };
+document.getElementById('auto').onclick = (e) => { autoOn = !autoOn; e.target.textContent = autoOn ? '停止循环' : '自动循环'; autoT = 0; };
+document.querySelectorAll('.sw').forEach((el) => el.onclick = () => { const k = el.dataset.k; S[k] = !S[k]; el.classList.toggle('on', S[k]); });
+const bind = (id, key, out, f = (x) => x, fmt = (x) => x) => { const el = document.getElementById(id); const up = () => { S[key] = f(+el.value); document.getElementById(out).textContent = fmt(S[key]); }; el.oninput = up; up(); };
+bind('k', 'k', 'vk'); bind('stiff', 'stiff', 'vs'); bind('damp', 'damp', 'vd'); bind('stretch', 'stretch', 'vst', (x) => x / 100, (x) => x.toFixed(2)); bind('blur', 'blur', 'vb');
+
+const ov = document.getElementById('ov'), menu = document.getElementById('menu'), menuIn = document.getElementById('menuIn'), dots = document.getElementById('dots');
+function fit() { ov.style.transform = `scale(${cv.clientWidth / 960})`; }
+addEventListener('resize', fit); fit();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  clock += dt * 30 * (S.slow ? 0.25 : 1);
+  if (autoOn) { autoT += dt; if (autoT > (S.slow ? 6 : 1.8)) { autoT = 0; toggle(); } }
+  const g = open ? openGeo(clock - tOpen) : closeGeo(clock - tClose);
+  const shapes = [[LBX, BY, BH, BH, BH / 2, 1], [BX, BY + g.sq * 26, BW * (1 - g.sq * .5), BH * (1 + g.sq), BH / 2, 0]];
+  if (g.d) shapes.push([g.d.x, g.d.y, g.d.w, g.d.h, g.d.r, 0]);
+  const Bv = new Float32Array(MAXN * 4), Pv = new Float32Array(MAXN * 4);
+  shapes.forEach((s, i) => { Bv.set([s[0], s[1], s[2] / 2, s[3] / 2], i * 4); Pv.set([s[4], s[5], 0, 0], i * 4); });
+  gl.viewport(0, 0, 960, 600);
+  gl.uniform1i(U.T, 0); gl.uniform2f(U.R, 960, 600); gl.uniform1i(U.N, shapes.length); gl.uniform4fv(U.B, Bv); gl.uniform4fv(U.P, Pv); gl.uniform1f(U.K, S.merge ? S.k : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // overlay: menu content clipped to the droplet
+  dots.style.opacity = clamp01(g.more);
+  if (g.d && g.o > .01) {
+    const d = g.d;
+    Object.assign(menu.style, {display: 'block', left: d.x - d.w / 2 + 'px', top: d.y - d.h / 2 + 'px', width: d.w + 'px', height: d.h + 'px', borderRadius: d.r + 'px', background: 'rgba(20,20,23,.42)'});
+    const sc = S.content ? `scale(${Math.min(d.w / MW, d.h / MH)})` : `scale(${d.w / MW}, ${d.h / MH})`;
+    Object.assign(menuIn.style, {left: d.w / 2 - MW / 2 + 'px', top: d.h / 2 - MH / 2 + 'px', transform: sc, opacity: S.content ? g.o : 1, filter: g.blur > .3 ? `blur(${g.blur}px)` : 'none'});
+  } else menu.style.display = 'none';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

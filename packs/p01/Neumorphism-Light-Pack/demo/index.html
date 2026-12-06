@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新拟态 · 六个组件过完一天 — Demo</title>
+<link rel="stylesheet" href="../tokens/neumorphism.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 22% 12%,#EEF2F7,var(--neu-bg) 48%,#DADFE7);min-height:100vh;color:var(--ink);font:500 15px/1.4 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:48px 32px}
+h1{font-size:40px;font-weight:800;letter-spacing:2px}.sub{color:var(--ink-2);margin:6px 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:40px;max-width:1180px}
+.card{--neu-d:20px;--neu-r:40px;padding:22px 26px 26px;min-height:340px;position:relative;display:flex;flex-direction:column;align-items:center}
+.head{width:100%;display:flex;justify-content:space-between;font:12px Consolas,monospace;letter-spacing:2px;color:var(--ink-3);margin-bottom:18px}
+.foot{margin-top:auto;font-size:13px;color:var(--ink-3);align-self:flex-start}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+/* 01 switch */
+.track{--neu-d:8px;--neu-r:60px;width:200px;height:96px;position:relative;margin:40px 0 16px}
+.knob{--neu-d:9px;--neu-r:50%;position:absolute;left:12px;top:12px;width:72px;height:72px}
+.on .knob{left:116px;background:linear-gradient(145deg,#F7CC8E,var(--amber));box-shadow:-9px -9px 18px var(--neu-hi),9px 9px 18px var(--neu-lo),0 0 30px #E9A65A88}
+.knob{transition:left .45s var(--neu-spring),background .3s,box-shadow .3s}
+/* 02 dial */
+.dialwrap{position:relative;width:230px;height:230px;margin-top:6px}
+.groove{--neu-d:9px;--neu-r:50%;position:absolute;inset:0}
+.dial{--neu-d:12px;--neu-r:50%;position:absolute;inset:38px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.dial b{font:300 60px Inter,sans-serif;letter-spacing:-3px}.dial b sup{font-size:20px;color:var(--coral)}
+svg.arc{position:absolute;inset:0;pointer-events:none}
+/* 03 player */
+.bars{--neu-d:6px;--neu-r:22px;width:100%;height:84px;display:flex;align-items:center;justify-content:center;gap:5px}
+.bars i{width:5px;height:6px;border-radius:3px;background:linear-gradient(var(--coral),var(--amber));transition:height .12s}
+.play{--neu-d:10px;--neu-r:50%;width:96px;height:96px;margin:20px 0 10px;display:grid;place-items:center;color:var(--coral);font-size:30px}
+.prog{--neu-d:3px;--neu-r:6px;width:100%;height:10px;margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;width:20%;background:linear-gradient(90deg,var(--amber),var(--coral));border-radius:6px}
+/* 04 upload */
+.tray{--neu-d:10px;--neu-r:30px;width:100%;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin-top:6px}
+.up{--neu-d:7px;--neu-r:30px;padding:12px 26px;color:var(--teal);font-weight:650}
+.bar{--neu-d:3px;--neu-r:6px;width:70%;height:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7CC3BE,var(--teal));transition:width 1.6s ease}
+.st{font-size:13px;color:var(--ink-2)}
+/* 05 booking */
+.dates{display:flex;gap:12px}.date{--neu-d:7px;--neu-r:18px;width:62px;height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--ink-2);letter-spacing:1px}
+.date b{font:600 22px Inter,sans-serif;color:var(--ink)}
+.date.sel{background:linear-gradient(145deg,#A6D1A4,var(--sage));color:#fff;transform:scale(1.06)}.date.sel b{color:#fff}
+.slots{display:flex;gap:12px;margin-top:16px;max-height:0;opacity:0;overflow:visible;transition:all .4s var(--neu-spring)}.slots.show{max-height:80px;opacity:1}
+.slot{--neu-d:6px;--neu-r:24px;padding:10px 18px;font-weight:600}.slot.sel{--neu-d:-1px;box-shadow:inset 5px 5px 10px var(--neu-lo),inset -5px -5px 10px var(--neu-hi);color:#5E9A5E}
+.result{--neu-d:6px;--neu-r:16px;width:100%;margin-top:16px;padding:12px 16px;display:flex;justify-content:space-between;font-weight:600;opacity:0;transition:opacity .4s}.result.show{opacity:1}.result span{color:#5E9A5E}
+/* 06 quantity */
+.qty{display:flex;align-items:center;gap:22px;margin:40px 0 18px}.k{--neu-d:9px;--neu-r:50%;width:70px;height:70px;font-size:30px;color:var(--rose)}
+.num{--neu-d:7px;--neu-r:26px;width:110px;height:84px;display:grid;place-items:center;font:300 56px Inter,sans-serif;color:var(--rose)}
+.sum{font-weight:600;font-size:18px}
+</style></head><body>
+<h1>新拟态 · 六个组件过完一天</h1><p class="sub">凸起的 = 能按；凹陷的 = 能装。两道光：左上亮，右下暗。全部组件只用 <code>../tokens/neumorphism.css</code>。</p>
+<div class="grid">
+ <section class="card neu-raised"><div class="head"><span>01 / POWER</span><span style="color:var(--sage)">● LIVE</span></div>
+  <button class="track neu-inset" id="sw" aria-label="灯光开关"><span class="knob neu-raised neu-press"></span></button>
+  <div id="swt" style="font-weight:600">Ambient light · Off</div><div class="foot">A softer kind of switch</div></section>
+ <section class="card neu-raised"><div class="head"><span>02 / CLIMATE</span><span>HOME</span></div>
+  <div class="dialwrap"><div class="groove neu-inset"></div>
+   <svg class="arc" viewBox="0 0 230 230"><circle id="arc" cx="115" cy="115" r="96" fill="none" stroke="var(--coral)" stroke-width="8" stroke-linecap="round" transform="rotate(135 115 115)"/></svg>
+   <div class="dial neu-raised" id="dial"><b id="tv">20<sup>°</sup></b></div></div><div class="foot">Drag the dial · find your comfort zone</div></section>
+ <section class="card neu-raised"><div class="head"><span>03 / AUDIO</span><span>STEREO</span></div>
+  <div class="bars neu-inset" id="bars"></div><button class="play neu-raised neu-press" id="pl" aria-label="播放">▶</button>
+  <div style="font-weight:650">Quiet Hours</div><div class="prog neu-inset"><i id="pg"></i></div></section>
+ <section class="card neu-raised"><div class="head"><span>04 / TRANSFER</span><span>CLOUD</span></div>
+  <div class="tray neu-inset"><button class="up neu-raised neu-press" id="up">↑ Upload files</button><div class="bar neu-inset"><i id="ub"></i></div><div class="st" id="us">Ready when you are</div></div>
+  <div class="foot">3 files · 12.4 MB</div></section>
+ <section class="card neu-raised"><div class="head"><span>05 / BOOKING</span><span>NOVEMBER</span></div>
+  <div class="dates" id="dates"></div><div class="slots" id="slots"><button class="slot neu-raised neu-press">10:30 AM</button><button class="slot neu-raised neu-press">2:00 PM</button></div>
+  <div class="result neu-inset" id="res"><b>Session booked</b><span id="rt"></span></div></section>
+ <section class="card neu-raised"><div class="head"><span>06 / QUANTITY</span><span>YOUR BAG</span></div>
+  <div class="qty"><button class="k neu-raised neu-press" id="mi" aria-label="减少">−</button><div class="num neu-inset" id="q">2</div><button class="k neu-raised neu-press" id="pl2" aria-label="增加">+</button></div>
+  <div class="sum" id="sum">Subtotal · $48</div><div class="foot">A little more of what you love</div></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// 01
+$('sw').onclick=()=>{const on=$('sw').classList.toggle('on');$('swt').textContent='Ambient light · '+(on?'On':'Off')};
+// 02 dial: drag angle → 16..30°
+const C=2*Math.PI*96,arc=$('arc');let v=20;const setV=x=>{v=Math.max(16,Math.min(30,x));$('tv').innerHTML=Math.round(v)+'<sup>°</sup>';arc.setAttribute('stroke-dasharray',(C*.75*(v-16)/14)+' '+C)};setV(20);
+let drag=false;$('dial').onpointerdown=e=>{drag=true;e.target.setPointerCapture(e.pointerId)};onpointerup=()=>drag=false;
+$('dial').onpointermove=e=>{if(!drag)return;const r=$('dial').getBoundingClientRect();let a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;a=(a-135+720)%360;if(a<=270)setV(16+14*a/270)};
+// 03 player
+for(let i=0;i<26;i++)$('bars').appendChild(document.createElement('i'));let playing=false,t=0,p=.2;
+$('pl').onclick=()=>{playing=!playing;$('pl').textContent=playing?'❚❚':'▶'};
+setInterval(()=>{t++;[...$('bars').children].forEach((b,i)=>b.style.height=playing?(8+56*Math.abs(Math.sin(i*1.7+t*.4)*.6+Math.sin(i*.53-t*.25)*.4))+'px':'6px');if(playing){p=Math.min(1,p+.002);$('pg').style.width=p*100+'%'}},90);
+// 04 upload
+$('up').onclick=()=>{$('us').textContent='Transferring…';$('ub').style.width='100%';setTimeout(()=>{$('up').textContent='✓ Uploaded';$('us').textContent='Upload complete'},1700);setTimeout(()=>{$('ub').style.transition='none';$('ub').style.width='0';$('up').textContent='↑ Upload files';$('us').textContent='Ready when you are';requestAnimationFrame(()=>$('ub').style.transition='')},4200)};
+// 05 booking
+[['MON','09'],['TUE','10'],['WED','11'],['THU','12']].forEach(([d,n])=>{const b=document.createElement('button');b.className='date neu-raised neu-press';b.innerHTML=d+'<b>'+n+'</b>';b.onclick=()=>{document.querySelectorAll('.date').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');$('slots').classList.add('show');$('res').classList.remove('show');b.dataset.l=d[0]+d.slice(1).toLowerCase()+' '+n};$('dates').appendChild(b)});
+document.querySelectorAll('.slot').forEach(s=>s.onclick=()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');$('rt').textContent=document.querySelector('.date.sel').dataset.l+' · '+s.textContent+' ✓';$('res').classList.add('show')});
+// 06 quantity
+let q=2;const upd=()=>{$('q').textContent=q;$('sum').textContent='Subtotal · $'+q*24;$('mi').disabled=q<=1;$('mi').classList.toggle('is-disabled',q<=1)};$('pl2').onclick=()=>{q=Math.min(9,q+1);upd()};$('mi').onclick=()=>{if(q>1){q--;upd()}};upd();
+</script></body></html>

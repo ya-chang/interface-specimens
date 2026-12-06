@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液态玻璃控件 · 六层做出真玻璃 · YeMotion</title>
+<style>
+  :root { --ui: Inter, "SF Pro Display", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0b0d; color: #f4f1ea; font-family: var(--ui); overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .abs { position: absolute; }
+  /* ---------- side panel ---------- */
+  #panel { position: fixed; right: 18px; top: 18px; width: 260px; padding: 16px 18px; border-radius: 20px; background: rgba(18,19,24,.82); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 14px; z-index: 10; user-select: none; }
+  #panel h3 { margin: 0 0 10px; font-size: 15px; letter-spacing: 1px; }
+  #panel label { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.07); cursor: pointer; }
+  #panel label span b { color: #f2b544; margin-right: 6px; }
+  #panel input[type=checkbox] { width: 18px; height: 18px; accent-color: #f2b544; }
+  #panel .row { display: flex; gap: 8px; margin-top: 12px; }
+  #panel button { flex: 1; padding: 7px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #f4f1ea; font: inherit; cursor: pointer; }
+  #panel button:hover { background: rgba(255,255,255,.16); }
+  #panel .hint { margin-top: 10px; color: rgba(244,241,234,.55); font-size: 12px; line-height: 1.6; }
+  #panel.min > :not(h3) { display: none; }
+  #panel h3 { cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="panel">
+  <h3>六层玻璃 · 点标题收起</h3>
+  <div id="layers"></div>
+  <div class="row"><button id="all">全开</button><button id="none">只留模糊</button><button id="play">逐层演示</button></div>
+  <label style="border:0;margin-top:6px"><span>显示网格（看折射）</span><input type="checkbox" id="grid"></label>
+  <div class="hint">开关能点、标签能切、右上角那块玻璃能拖。<br>折射只在边缘：拖着玻璃从网格上滑过就能看到。</div>
+  <div class="hint" id="author">作者：画心人（simot0etf） · YeMotion</div>
+</div>
+
+<script>
+/* =====================================================================
+   液态玻璃控件 · YeMotion        作者：画心人（simot0etf）
+   六层：① 背景模糊  ② 边缘折射  ③ 高光暗边  ④ 色散彩边  ⑤ 彩色焦散影  ⑥ 场景
+   每块玻璃 = 一份对齐的背景副本（模糊 + SVG 位移贴图）+ 高光层 + 内容
+   ===================================================================== */
+const W = 1920, H = 1080;
+const PX = 160, PY = 60, PW = 1600, PH = 960;           // 亚克力底板在画面里的位置
+const L = { blur: 1, refr: 1, rim: 1, disp: 1, caustic: 1, scene: 1 };
+const LAYERS = [['blur', '背景模糊'], ['refr', '边缘折射'], ['rim', '高光暗边'], ['disp', '色散彩边'], ['caustic', '彩色焦散影'], ['scene', '场景']];
+const ST = { sw: 1, tab: 1, sel: 0, drag: { x: 0, y: 0 }, grid: 0 };
+
+/* 彩色内容（玻璃后面的“彩色”）：不用红紫渐变，偏青、粉、橙 */
+const IRIS_A = 'linear-gradient(125deg, #7fe3d4 0%, #86cdf2 32%, #c9b2f2 58%, #f6a9c9 80%, #ffd3a3 100%)';
+const IRIS_B = 'linear-gradient(235deg, #ffc9a6 0%, #f4a7cf 30%, #b9b6f5 55%, #7ed8ee 80%, #8ff0d2 100%)';
+const PRO = 'linear-gradient(150deg, #15171f 0%, #20243a 40%, #5b3b6e 72%, #e0875d 100%)';
+const SPEC = 'conic-gradient(from 210deg, #7fe0ff, #b6f5e4, #ffd59a, #ffb3d9, #c6b8ff, #7fe0ff)';
+
+/* 玻璃元件：x,y 相对底板；tint = 玻璃后面那块彩色；cau = 焦散颜色 */
+const GL = [
+  { id: 'frame',  x: 70,   y: 70,  w: 440, h: 290, r: 74, cau: SPEC },
+  { id: 'tileA',  x: 70,   y: 590, w: 440, h: 300, r: 74, tint: IRIS_A, cau: IRIS_A },
+  { id: 'card',   x: 590,  y: 70,  w: 420, h: 330, r: 64, cau: SPEC },
+  { id: 'select', x: 590,  y: 450, w: 420, h: 120, r: 60, cau: SPEC },
+  { id: 'switch', x: 590,  y: 610, w: 420, h: 116, r: 58, cau: SPEC },
+  { id: 'tabs',   x: 590,  y: 770, w: 420, h: 120, r: 60, cau: SPEC },
+  { id: 'tileB',  x: 1090, y: 70,  w: 440, h: 330, r: 74, tint: IRIS_B, cau: IRIS_B, drag: true },
+  { id: 'pro',    x: 1090, y: 450, w: 440, h: 440, r: 74, cau: PRO },
+];
+
+/* ---------- 位移贴图：R = x 方向推力，G = y 方向推力，128 = 不推；只在边缘 bezel 宽度内有推力 ---------- */
+const mapCache = new Map();
+function mapURL(w, h, r, bezel, curve = 2.4) {
+  const key = [w, h, r, bezel, curve].join('|'); if (mapCache.has(key)) return mapCache.get(key);
+  const res = w * h > 400000 ? 0.5 : 1, Wc = Math.round(w * res), Hc = Math.round(h * res);
+  const c = document.createElement('canvas'); c.width = Wc; c.height = Hc;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(Wc, Hc), d = img.data;
+  const hx = w / 2, hy = h / 2, rr = Math.min(r, hx, hy);
+  for (let j = 0; j < Hc; j++) for (let i = 0; i < Wc; i++) {
+    const px = (i + .5) / res - hx, py = (j + .5) / res - hy;
+    const qx = Math.abs(px) - (hx - rr), qy = Math.abs(py) - (hy - rr);
+    let dist, nx, ny;
+    if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; dist = rr - l; nx = qx / l * Math.sign(px); ny = qy / l * Math.sign(py); }
+    else if (qx > qy) { dist = rr - qx; nx = Math.sign(px); ny = 0; } else { dist = rr - qy; nx = 0; ny = Math.sign(py); }
+    const t = Math.min(Math.max(dist / bezel, 0), 1), m = dist < 0 ? 0 : Math.pow(1 - t, curve);
+    const k = (j * Wc + i) * 4; d[k] = 128 - nx * m * 127; d[k + 1] = 128 - ny * m * 127; d[k + 2] = 128; d[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0); const u = c.toDataURL(); mapCache.set(key, u); return u;
+}
+
+/* ---------- 小工具 ---------- */
+const el = (tag, style = {}, html = '') => { const e = document.createElement(tag); Object.assign(e.style, style); if (html) e.innerHTML = html; return e; };
+const box = (x, y, w, h, s = {}, html = '') => el('div', { position: 'absolute', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', ...s }, html);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ICON = {
+  chev: '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  left: '<svg width="34" height="34" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right: '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus: '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+};
+const font = (size, weight = 600, color = '#16171a') => ({ fontFamily: 'var(--ui)', fontSize: size + 'px', fontWeight: weight, color, whiteSpace: 'nowrap' });
+
+/* ---------- ⑥ 场景 + 玻璃后面的一切（这一层会被复制进每块玻璃） ---------- */
+function backdrop(self) {
+  const s = L.scene, root = box(0, 0, W, H, { overflow: 'hidden' });
+  // 墙：有方向的光（左上亮、右下暗）；关掉场景就是一张平的网页底色
+  root.append(box(0, 0, W, H, { background: '#e4e6ea' }));
+  root.append(box(0, 0, W, H, { opacity: s, background: 'radial-gradient(120% 110% at 18% 8%, #f6f7f9 0%, #dadde2 38%, #8f959f 100%)' }));
+  // 底板阴影 + 厚度
+  root.append(box(PX + 26, PY + 40, PW, PH, { borderRadius: '38px', opacity: s, background: 'rgba(30,36,48,.42)', filter: 'blur(40px)' }));
+  root.append(box(PX + 8, PY + 10, PW, PH, { borderRadius: '36px', opacity: s, background: 'linear-gradient(135deg,#c8ccd2,#9da3ab)' }));
+  const plate = box(PX, PY, PW, PH, { borderRadius: '36px', overflow: 'hidden', background: s > 0 ? 'linear-gradient(135deg, #f5f6f8 0%, #e6e8eb 45%, #d2d5da 100%)' : '#e4e6ea' });
+  plate.append(box(0, 0, PW, PH, { opacity: s, borderRadius: '36px', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.95), inset 2px 0 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(120,126,136,.35), inset -2px 0 0 rgba(140,146,156,.3)' }));
+  plate.append(box(-200, -300, 900, 700, { opacity: .55 * s, borderRadius: '50%', background: 'rgba(255,255,255,.9)', filter: 'blur(120px)' }));
+  // 网格（只用来看折射）
+  if (ST.grid) plate.append(box(0, 0, PW, PH, { opacity: ST.grid, backgroundImage: 'linear-gradient(rgba(30,34,44,.55) 2px, transparent 2px), linear-gradient(90deg, rgba(30,34,44,.55) 2px, transparent 2px)', backgroundSize: '48px 48px' }));
+  // 每块玻璃投在底板上的影子：⑤ 关 = 灰影；⑤ 开 = 彩色焦散光斑
+  for (const g of GL) {
+    const x = g.x + (g.drag ? ST.drag.x : 0), y = g.y + (g.drag ? ST.drag.y : 0);
+    // 透过自己往下看：只看到彩色焦散，看不到自己的灰影（灰影会让玻璃发灰）
+    if (self !== g.id) plate.append(box(x + 16, y + 30, g.w, g.h, { borderRadius: g.r + 'px', background: 'rgba(40,46,60,.26)', filter: 'blur(26px)', opacity: 1 - .5 * L.caustic }));
+    if (L.caustic > 0) {
+      const strong = g.tint || g.id === 'pro';
+      // 光从左上来，焦散落在玻璃右下方：大半在玻璃外面，只有下沿透过玻璃看得到
+      plate.append(box(x + 26, y + g.h * (g.h < 200 ? .82 : .5), g.w * .96, g.h * (g.h < 200 ? .9 : .72), { borderRadius: g.r + 'px', background: g.cau, filter: `blur(${strong ? 28 : 22}px) saturate(2)`, opacity: L.caustic * (strong ? .95 : .7) }));
+      plate.append(box(x + 8, y + 12, g.w, g.h, { borderRadius: g.r + 'px', padding: '7px', boxSizing: 'border-box', background: SPEC, WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor', maskComposite: 'exclude', filter: 'blur(5px) saturate(1.6)', opacity: L.caustic * .8 }));
+      plate.append(box(x + 40, y + g.h - 4, g.w * .8, 26, { borderRadius: '20px', background: 'rgba(255,255,255,.9)', filter: 'blur(10px)', opacity: L.caustic * .55 }));
+    }
+  }
+  // 玻璃里面的彩色内容（在玻璃后面，所以会被模糊、被折射）
+  for (const g of GL) if (g.tint) {
+    const x = g.x + (g.drag ? ST.drag.x : 0), y = g.y + (g.drag ? ST.drag.y : 0);
+    plate.append(box(x + 6, y + 6, g.w - 12, g.h - 12, { borderRadius: (g.r - 6) + 'px', background: g.tint }));
+  }
+  // 不带玻璃框的黑色胶囊下面的彩光
+  if (L.caustic > 0) plate.append(box(110, 470, 380, 90, { borderRadius: '50px', background: SPEC, filter: 'blur(26px) saturate(1.5)', opacity: .8 * L.caustic }));
+  root.append(plate);
+  // 螺丝
+  if (s > 0) for (const [sx, sy] of [[PX + 34, PY + 34], [PX + PW - 34, PY + 34], [PX + 34, PY + PH - 34], [PX + PW - 34, PY + PH - 34]])
+    root.append(box(sx - 13, sy - 13, 26, 26, { opacity: s, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #c9cdd3 45%, #7d838c 100%)', boxShadow: '3px 5px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.6)' }));
+  return root;
+}
+
+/* ---------- 一块玻璃 ---------- */
+let fid = 0;
+function glass(g) {
+  const x = PX + g.x + (g.drag ? ST.drag.x : 0), y = PY + g.y + (g.drag ? ST.drag.y : 0), { w, h, r } = g;
+  const wrap = box(x, y, w, h, { borderRadius: r + 'px' });
+  const id = 'lg' + (++fid), bz = Math.min(64, h * .34), refr = (window.__K || 80) * L.refr;
+  // ② ④：位移贴图推背景；④ 色散 = 红绿蓝三通道各推不同距离再合起来
+  const k = [1 + .26 * L.disp, 1, 1 - .22 * L.disp];
+  const svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.style.position = 'absolute';
+  const M = ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'];
+  svg.innerHTML = `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feImage href="${mapURL(w, h, r, bz)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+    ${['r', 'g', 'b'].map((c, i) => `<feDisplacementMap in="SourceGraphic" in2="map" scale="${refr * k[i]}" xChannelSelector="R" yChannelSelector="G" result="d${c}"/><feColorMatrix in="d${c}" type="matrix" values="${M[i]}" result="c${c}"/>`).join('')}
+    <feComposite in="cr" in2="cg" operator="arithmetic" k2="1" k3="1" result="rg"/><feComposite in="rg" in2="cb" operator="arithmetic" k2="1" k3="1"/></filter>`;
+  wrap.append(svg);
+  // 投影（底板上已有灰影/彩影，这里只留贴地的一点点）
+  const clip = box(0, 0, w, h, { borderRadius: r + 'px', overflow: 'hidden' });
+  // ① 背景副本：和画面对齐，再模糊 / 折射
+  // 真玻璃几乎不糊：只开模糊时 = 磨砂（6px）；折射一开，模糊降到 0.5px 以内，背后的东西清清楚楚
+  const bl = L.blur * (6 - 5.6 * L.refr);
+  const copy = box(0, 0, w, h, { filter: `blur(${bl.toFixed(2)}px)${refr > .5 ? ` url(#${id})` : ''} saturate(${1 + .15 * L.blur})` });
+  const inner = backdrop(g.id); inner.style.left = -x + 'px'; inner.style.top = -y + 'px';
+  copy.append(inner); clip.append(copy);
+  clip.append(box(0, 0, w, h, { background: `rgba(255,255,255,${.3 * L.blur * (1 - L.refr) * (1 - L.rim)})` }));
+  // ③ 高光暗边：玻璃是透的，厚度只靠边上几道细线体现——外沿亮线、斜面里一圈淡淡的暗、内沿亮线
+  clip.append(box(0, 0, w, h, { opacity: L.rim, borderRadius: r + 'px', boxShadow: `inset 0 0 ${bz * .18}px rgba(40,52,76,.10), inset 0 0 2px rgba(255,255,255,.9)` }));
+  { const k = Math.round(bz * .3); clip.append(box(k, k, w - 2 * k, h - 2 * k, { opacity: L.rim, borderRadius: Math.max(4, r - k) + 'px', boxShadow: '0 0 0 1px rgba(255,255,255,.85), 0 0 0 2.5px rgba(40,52,76,.06), inset 0 1px 1px rgba(255,255,255,.6)' })); }
+  clip.append(box(0, 0, w, h, { opacity: .5 * L.rim, background: 'linear-gradient(160deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 100%)' }));
+  wrap.append(clip);
+  if (L.blur && !L.rim) wrap.append(box(0, 0, w, h, { borderRadius: r + 'px', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.6)' }));
+  if (L.rim) {
+    wrap.append(box(0, 0, w, h, { borderRadius: r + 'px', boxShadow: `inset 0 0 0 1.5px rgba(255,255,255,.95), inset 4px 5px 1px -2px rgba(255,255,255,1), inset -3px -5px 3px -2px rgba(255,255,255,.85), 0 0 0 1px rgba(60,72,96,.10)` }));
+    // 左上角一道弯的高光
+    wrap.append(box(8, 8, w * .5, h * .5, { borderRadius: `${r - 8}px 0 0 0`, borderTop: '4px solid #fff', borderLeft: '4px solid #fff', WebkitMaskImage: 'radial-gradient(100% 100% at 0 0, #000 30%, transparent 75%)', maskImage: 'radial-gradient(100% 100% at 0 0, #000 30%, transparent 75%)', filter: 'blur(.6px)' }));
+  }
+  // ④ 彩边：一圈很细的锥形渐变描边
+  if (L.disp) wrap.append(box(-1, -1, w + 2, h + 2, { borderRadius: (r + 1) + 'px', padding: '2.5px', opacity: .75 * L.disp, background: 'conic-gradient(from -30deg, rgba(255,255,255,.95), rgba(150,225,255,.85) 12%, rgba(255,255,255,.2) 25%, rgba(255,214,150,.8) 40%, rgba(255,255,255,.9) 50%, rgba(255,170,215,.8) 62%, rgba(255,255,255,.15) 75%, rgba(150,240,220,.85) 88%, rgba(255,255,255,.95))', WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor', maskComposite: 'exclude' }));
+  const content = box(0, 0, w, h); wrap.append(content); fill(g, content);
+  return wrap;
+}
+
+/* ---------- 每块玻璃上的内容（文字全部改对：Secondary / Switch / Text field） ---------- */
+function fill(g, c) {
+  const pill = (x, y, w, h, bg, s = {}) => box(x, y, w, h, { borderRadius: h / 2 + 'px', background: bg, display: 'flex', alignItems: 'center', ...s });
+  if (g.id === 'frame') {
+    const p = pill(45, 90, 350, 112, '#0f1013', { justifyContent: 'center', boxShadow: '0 14px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25)' });
+    p.append(el('span', font(40, 600, '#fff'), 'Start project')); c.append(p);
+  }
+  if (g.id === 'tileA') {
+    c.append(box(0, 46, g.w, 50, { textAlign: 'center', ...font(38, 600, '#fff'), textShadow: '0 2px 12px rgba(40,60,90,.35)' }, 'Switch'));
+    c.append(box(40, g.h - 82, 300, 50, { ...font(34, 500, '#fff'), textShadow: '0 2px 12px rgba(40,60,90,.35)' }, 'Text field'));
+  }
+  if (g.id === 'card') {
+    c.append(box(34, 34, 330, 60, font(48, 700), 'Liquid Glass'));
+    c.append(box(g.w - 76, 46, 40, 40, { color: '#16171a' }, ICON.chev));
+    c.append(box(36, 106, 300, 44, font(32, 500, '#4a4d55'), 'Secondary'));
+    const tf = pill(26, 200, g.w - 52, 96, 'rgba(255,255,255,.72)', { padding: '0 30px', justifyContent: 'space-between', boxShadow: 'inset 0 1px 0 #fff, 0 6px 16px rgba(40,50,70,.12)' });
+    tf.append(el('span', font(32, 500, '#6b6f78'), 'Text field')); tf.append(el('span', { color: '#6b6f78', display: 'flex' }, ICON.chev)); c.append(tf);
+  }
+  if (g.id === 'select') {
+    c.append(box(42, 0, 200, g.h, { display: 'flex', alignItems: 'center', ...font(38, 600) }, 'Select'));
+    const b = box(g.w - 106, 16, 88, 88, { borderRadius: '50%', background: '#fbfbfc', color: '#16171a', display: 'grid', placeItems: 'center', boxShadow: '0 8px 18px rgba(30,40,60,.25), inset 0 1px 0 #fff', transform: `rotate(${ST.sel * 180}deg)`, transition: 'transform .45s cubic-bezier(.3,1.5,.5,1)', cursor: 'pointer' }, ICON.left);
+    b.dataset.act = 'sel'; c.append(b);
+  }
+  if (g.id === 'switch') {
+    c.append(box(42, 0, 200, g.h, { display: 'flex', alignItems: 'center', ...font(38, 600) }, 'Switch'));
+    const tr = box(g.w - 196, 20, 176, 76, { borderRadius: '40px', background: ST.sw ? '#121316' : 'rgba(120,126,136,.35)', transition: 'background .3s', cursor: 'pointer', boxShadow: 'inset 0 2px 6px rgba(0,0,0,.3)' });
+    tr.dataset.act = 'sw';
+    tr.append(box(ST.sw ? 104 : 6, 6, 66, 64, { borderRadius: '50%', background: '#fff', color: '#16171a', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(0,0,0,.3)', transition: 'left .4s cubic-bezier(.3,1.5,.5,1)', pointerEvents: 'none' }, ICON.plus));
+    c.append(tr);
+  }
+  if (g.id === 'tabs') {
+    c.append(box(12 + ST.tab * (g.w / 2 - 12), 12, g.w / 2 - 12, g.h - 24, { borderRadius: '50px', background: 'rgba(255,255,255,.85)', boxShadow: '0 8px 18px rgba(30,40,60,.18), inset 0 1px 0 #fff', transition: 'left .45s cubic-bezier(.3,1.4,.5,1)' }));
+    ['Tabs', 'Tabs'].forEach((t, i) => { const b = box(i * g.w / 2, 0, g.w / 2, g.h, { display: 'grid', placeItems: 'center', ...font(38, 600), cursor: 'pointer' }, t); b.dataset.act = 'tab' + i; c.append(b); });
+  }
+  if (g.id === 'tileB') {
+    c.append(box(g.w - 100, 36, 60, 60, { borderRadius: '50%', border: '2px solid rgba(255,255,255,.85)', display: 'grid', placeItems: 'center', color: '#fff' }, ICON.plus));
+    c.style.cursor = 'grab'; c.dataset.act = 'drag';
+  }
+  if (g.id === 'pro') {
+    const card = box(30, 30, g.w - 60, 290, { borderRadius: '46px', background: PRO, boxShadow: '0 16px 34px rgba(20,20,40,.35), inset 0 1px 0 rgba(255,255,255,.18)' });
+    card.append(box(g.w - 60 - 96, 30, 64, 64, { borderRadius: '50%', background: 'rgba(255,255,255,.16)', color: '#fff', display: 'grid', placeItems: 'center' }, ICON.plus));
+    card.append(box(36, 210, 260, 50, font(36, 500, 'rgba(255,255,255,.9)'), 'Pro plan'));
+    c.append(card);
+    const p = pill(30, 340, g.w - 60, 100, 'rgba(255,255,255,.92)', { padding: '0 34px', justifyContent: 'space-between', boxShadow: '0 10px 22px rgba(30,40,60,.18), inset 0 1px 0 #fff' });
+    p.append(el('span', font(38, 600), 'Pro plan')); p.append(el('span', { color: '#8a8e96', display: 'flex' }, ICON.right)); c.append(p);
+  }
+}
+
+/* 没有玻璃框的黑色胶囊 */
+function looseButton() {
+  const p = box(PX + 110, PY + 430, 380, 112, { borderRadius: '56px', background: '#0f1013', display: 'grid', placeItems: 'center', boxShadow: '0 14px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25)' });
+  p.append(el('span', font(40, 600, '#fff'), 'Secondary')); return p;
+}
+
+/* ---------- 渲染 ---------- */
+const stage = document.getElementById('stage');
+function render() {
+  stage.innerHTML = '';
+  stage.append(backdrop());
+  stage.append(looseButton());
+  for (const g of GL) stage.append(glass(g));
+}
+function fit() { const s = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`; stage.dataset.s = s; }
+
+/* ---------- 交互 ---------- */
+stage.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+  if (a === 'sw') ST.sw ^= 1; else if (a === 'sel') ST.sel ^= 1; else if (a === 'tab0') ST.tab = 0; else if (a === 'tab1') ST.tab = 1; else return;
+  render();
+});
+let dragFrom = null;
+stage.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-act]')?.dataset.act !== 'drag') return; dragFrom = { x: e.clientX, y: e.clientY, ox: ST.drag.x, oy: ST.drag.y }; e.preventDefault(); });
+addEventListener('pointermove', (e) => { if (!dragFrom) return; const s = +stage.dataset.s; ST.drag.x = dragFrom.ox + (e.clientX - dragFrom.x) / s; ST.drag.y = dragFrom.oy + (e.clientY - dragFrom.y) / s; requestAnimationFrame(render); });
+addEventListener('pointerup', () => { dragFrom = null; });
+
+const lay = document.getElementById('layers');
+LAYERS.forEach(([k, name], i) => {
+  const lb = el('label'); lb.innerHTML = `<span><b>${'①②③④⑤⑥'[i]}</b>${name}</span>`;
+  const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!L[k]; cb.onchange = () => { L[k] = cb.checked ? 1 : 0; render(); };
+  cb.dataset.k = k; lb.append(cb); lay.append(lb);
+});
+const sync = () => lay.querySelectorAll('input').forEach((cb) => (cb.checked = !!L[cb.dataset.k]));
+document.getElementById('all').onclick = () => { LAYERS.forEach(([k]) => (L[k] = 1)); sync(); render(); };
+document.getElementById('none').onclick = () => { LAYERS.forEach(([k]) => (L[k] = k === 'blur' ? 1 : 0)); sync(); render(); };
+document.getElementById('play').onclick = () => {
+  LAYERS.forEach(([k]) => (L[k] = k === 'blur' ? 1 : 0)); sync(); render();
+  LAYERS.slice(1).forEach(([k], i) => setTimeout(() => { L[k] = 1; sync(); render(); }, 1200 * (i + 1)));
+};
+document.getElementById('grid').onchange = (e) => { ST.grid = e.target.checked ? 1 : 0; render(); };
+document.querySelector('#panel h3').onclick = () => document.getElementById('panel').classList.toggle('min');
+
+/* 链接参数：?layers=110000 直接指定六层开关；?grid=1 显示网格；?panel=0 隐藏面板 */
+const q = new URLSearchParams(location.search);
+if (q.get('layers')) LAYERS.forEach(([k], i) => (L[k] = +(q.get('layers')[i] || 0))), sync();
+if (q.get('k')) window.__K = +q.get('k');
+if (q.get('grid') === '1') { ST.grid = 1; document.getElementById('grid').checked = true; }
+if (q.get('panel') === '0') document.getElementById('panel').style.display = 'none';
+addEventListener('resize', fit); fit(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新拟态 Vol.2 · 六个组件过一个周末 — Demo</title>
+<link rel="stylesheet" href="../tokens/neumorphism.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(circle at 22% 12%,#EEF2F7,var(--neu-bg) 48%,#DADFE7);min-height:100vh;color:var(--ink);font:500 15px/1.4 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:48px 32px}
+h1{font-size:40px;font-weight:800;letter-spacing:2px}.sub{color:var(--ink-2);margin:6px 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:40px;max-width:1180px}
+.card{--neu-d:20px;--neu-r:40px;padding:22px 26px 26px;min-height:380px;position:relative;display:flex;flex-direction:column;align-items:center}
+.head{width:100%;display:flex;justify-content:space-between;font:12px Consolas,monospace;letter-spacing:2px;color:var(--ink-3);margin-bottom:14px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+.mono{font:12px Consolas,monospace;letter-spacing:3px;color:var(--ink-3)}
+/* 01 pin */
+.lock{--neu-d:6px;--neu-r:14px;width:48px;height:36px;position:relative;margin-top:14px}
+.lock::before{content:"";position:absolute;left:11px;top:-17px;width:20px;height:22px;border:4px solid var(--ink-2);border-bottom:0;border-radius:14px 14px 0 0;transition:transform .4s var(--neu-spring),border-color .3s;transform-origin:100% 100%}
+.lock.open{background:linear-gradient(145deg,#A6D1A4,var(--sage))}.lock.open::before{transform:translateY(-6px) rotate(18deg);border-color:var(--sage)}
+.slots{display:flex;gap:16px;margin:16px 0 6px}.slot{--neu-d:4px;--neu-r:50%;width:30px;height:30px;display:grid;place-items:center}
+.slot i{width:12px;height:12px;border-radius:50%;background:var(--slate);transform:scale(0);transition:transform .3s var(--neu-spring),background .3s}.slot.f i{transform:scale(1)}
+.ok .slot i{background:var(--sage);box-shadow:0 0 10px var(--sage)}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:12px;margin-top:10px}.key{--neu-d:6px;--neu-r:50%;width:56px;height:56px;font:500 20px Inter,sans-serif}
+/* 02 todo */
+.list{width:100%;display:flex;flex-direction:column;gap:12px}
+.row{--neu-d:3px;--neu-r:16px;display:flex;align-items:center;gap:14px;padding:12px 14px;transition:opacity .3s}
+.box{--neu-d:5px;--neu-r:9px;width:30px;height:30px;flex:none;display:grid;place-items:center;color:#4F8A4F;font-weight:800}
+.box.is-on{background:linear-gradient(145deg,#CFE6CE,#B5D8B3)}
+.row span{font-weight:700;position:relative}.row.done span{opacity:.45}.row span::after{content:"";position:absolute;left:0;top:52%;height:2px;width:0;background:var(--ink-2);transition:width .35s}.row.done span::after{width:100%}
+.row small{margin-left:auto;font:11px Consolas,monospace;color:var(--ink-3)}.row.done small{color:var(--sage)}
+.pbar{--neu-d:3px;--neu-r:6px;width:100%;height:10px;margin-top:16px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#A6D1A4,var(--sage));transition:width .4s var(--neu-spring)}
+/* 03 ring */
+.ringwrap{position:relative;width:230px;height:230px}
+.groove{--neu-d:9px;--neu-r:50%;position:absolute;inset:0}
+.core{--neu-d:12px;--neu-r:50%;position:absolute;inset:44px;display:grid;place-content:center;text-align:center}
+.core b{font:300 34px Inter,sans-serif;letter-spacing:-1px}.core small{font-size:10px;letter-spacing:2px;color:var(--ink-2)}
+.core.goal{background:linear-gradient(145deg,#F3E3CF,#EDD3B3)}.core.goal small{color:var(--coral)}
+svg.arc{position:absolute;inset:0;pointer-events:none}
+.stats{display:flex;gap:12px;margin-top:16px}.stat{--neu-d:4px;--neu-r:14px;padding:8px 12px;display:flex;gap:10px;align-items:baseline}.stat small{font:10px Consolas,monospace;color:var(--ink-3)}
+.walk{--neu-d:6px;--neu-r:20px;padding:8px 18px;margin-top:12px;font-weight:650;color:var(--coral)}
+/* 04 volume */
+.pod{width:100%;display:flex;gap:14px;align-items:center}.cover{--neu-d:7px;--neu-r:16px;width:62px;height:62px;display:grid;place-items:center;color:var(--teal);font-size:24px}
+.vtrack{--neu-d:7px;--neu-r:30px;width:100%;height:46px;margin-top:34px;position:relative;touch-action:none;cursor:pointer}
+.vfill{position:absolute;left:6px;top:8px;bottom:8px;border-radius:20px;background:linear-gradient(90deg,#8FCFCA,var(--teal));box-shadow:0 0 16px #4E9E9A55}
+.vknob{--neu-d:7px;--neu-r:50%;position:absolute;top:-6px;width:58px;height:58px;margin-left:-29px}
+.vnum{font:300 48px Inter,sans-serif;margin-top:16px}.eq{display:flex;gap:4px;align-items:center;height:60px}.eq i{width:5px;border-radius:3px;background:linear-gradient(var(--teal),#8FCFCA)}
+/* 05 tabs */
+.seg{--neu-d:7px;--neu-r:30px;width:100%;height:58px;position:relative;display:flex;padding:6px}
+.seg .thumb{--neu-d:6px;--neu-r:24px;position:absolute;top:6px;bottom:6px;width:calc((100% - 12px)/3);left:6px;transition:left .45s var(--neu-spring),background .3s}
+.seg button{flex:1;position:relative;font-weight:800;letter-spacing:3px;color:var(--ink-2)}.seg button.act{color:var(--ink)}.seg button.act.movie{color:var(--rose)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin-top:18px}
+.tile{--neu-d:6px;--neu-r:18px;padding:10px;display:flex;gap:10px;align-items:center;animation:pop .45s var(--neu-spring) both}
+.poster{width:40px;height:54px;border-radius:10px;box-shadow:inset 3px 3px 6px #0002}.tile b{font-size:13px;display:block}.tag{--neu-d:2px;--neu-r:10px;font-size:11px;padding:1px 8px;display:inline-block;margin-top:4px;color:var(--ink-2)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.92)}}
+/* 06 alarm */
+.bell{--neu-d:6px;--neu-r:50%;width:56px;height:56px;display:grid;place-items:center;font-size:22px;color:var(--amber)}
+.bell.on{background:linear-gradient(145deg,#F7D9A8,var(--amber));color:#fff;animation:ring .7s}
+@keyframes ring{20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+.win{--neu-d:9px;--neu-r:26px;width:100%;height:150px;margin-top:14px;position:relative;overflow:hidden;display:flex;justify-content:center;gap:24px;align-items:center}
+.win::before{content:"";position:absolute;left:18px;right:18px;top:53px;height:44px;border-radius:14px;background:#fff6;box-shadow:-3px -3px 6px var(--neu-hi),3px 3px 6px var(--neu-lo)}
+.wheel{position:relative;width:70px;height:150px;touch-action:none;cursor:ns-resize}
+.wheel div{position:absolute;left:0;right:0;text-align:center;font:300 36px Inter,sans-serif;transition:top .25s var(--neu-spring),opacity .25s,transform .25s}
+.colon{font:300 34px Inter,sans-serif;color:var(--ink-2);position:relative}
+.arow{width:100%;display:flex;align-items:center;margin-top:16px}.arow small{display:block;color:var(--ink-2);font-size:12px}
+.tg{--neu-d:6px;--neu-r:30px;margin-left:auto;width:96px;height:50px;position:relative;transition:background .3s}.tg.on{background:linear-gradient(90deg,#F7D9A8,var(--amber))}
+.tg i{--neu-d:5px;--neu-r:50%;position:absolute;left:6px;top:6px;width:38px;height:38px;transition:left .4s var(--neu-spring)}.tg.on i{left:52px}
+.note{--neu-d:4px;--neu-r:14px;width:100%;margin-top:14px;padding:8px 14px;display:flex;justify-content:space-between;font-size:13px;font-weight:650;opacity:0;transition:opacity .3s}.note.show{opacity:1}.note span{color:var(--amber)}
+</style></head><body>
+<h1>新拟态 Vol.2 · 六个组件过一个周末</h1>
+<p class="sub">凸起的 = 能按；凹陷的 = 能装；从凸变成凹 = 状态变了。两道光：左上亮，右下暗。全部组件只用 <code>../tokens/neumorphism.css</code>。</p>
+<div class="grid">
+
+ <section class="card neu-raised"><div class="head"><span>01 / LOCK</span><span style="color:var(--sage)">● SECURE</span></div>
+  <div class="lock neu-raised" id="lock"></div>
+  <div class="slots" id="slots"><div class="slot neu-inset"><i></i></div><div class="slot neu-inset"><i></i></div><div class="slot neu-inset"><i></i></div><div class="slot neu-inset"><i></i></div></div>
+  <div class="mono" id="pinst">ENTER PASSCODE · 0/4</div>
+  <div class="pad" id="pad"></div></section>
+
+ <section class="card neu-raised"><div class="head"><span>02 / TASKS</span><span>SATURDAY</span></div>
+  <div class="list" id="list"></div>
+  <div class="pbar neu-inset"><i id="tp"></i></div>
+  <div style="width:100%;display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--ink-2)"><span id="tc">0 / 4 completed</span><span id="tpc" style="color:var(--sage)">0%</span></div></section>
+
+ <section class="card neu-raised"><div class="head"><span>03 / ACTIVITY</span><span>GOAL 10K</span></div>
+  <div class="ringwrap"><div class="groove neu-inset"></div>
+   <svg class="arc" viewBox="0 0 230 230"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9A65A"/><stop offset="1" stop-color="#DE8460"/></linearGradient></defs>
+    <circle id="ring" cx="115" cy="115" r="94" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 115 115)"/></svg>
+   <div class="core neu-raised" id="core"><b id="steps">0</b><small id="stl">STEPS / 10,000</small></div></div>
+  <div class="stats"><div class="stat neu-inset"><small>KM</small><b id="km">0.0</b></div><div class="stat neu-inset"><small>KCAL</small><b id="kc">0</b></div><div class="stat neu-inset"><small>MIN</small><b id="mn">0</b></div></div>
+  <button class="walk neu-raised neu-press" id="walk">+1,500 步</button></section>
+
+ <section class="card neu-raised"><div class="head"><span>04 / AUDIO</span><span>PODCAST</span></div>
+  <div class="pod"><div class="cover neu-raised">🎙</div><div><b style="font-size:18px">Soft Talk</b><div style="color:var(--ink-2);font-size:13px">EP.12 · 光影与层次</div></div><span style="margin-left:auto;color:var(--teal);font-size:12px">● LIVE</span></div>
+  <div class="vtrack neu-inset" id="vt"><div class="vfill" id="vf"></div><div class="vknob neu-raised" id="vk"></div></div>
+  <div class="vnum" id="vn">30%</div><div class="eq" id="eq"></div></section>
+
+ <section class="card neu-raised"><div class="head"><span>05 / BROWSE</span><span>TONIGHT</span></div>
+  <div class="seg neu-inset" id="seg"><div class="thumb neu-raised" id="th"></div><button class="act">全部</button><button class="movie">电影</button><button>剧集</button></div>
+  <div class="tiles" id="tiles"></div></section>
+
+ <section class="card neu-raised"><div class="head"><span>06 / ALARM</span><span>BEDTIME</span></div>
+  <div class="bell neu-raised" id="bell">🔔</div>
+  <div class="win neu-inset"><div class="wheel" id="wh"></div><div class="colon">:</div><div class="wheel" id="wm"></div></div>
+  <div class="arow"><div><b id="at">7:30 AM</b><small>工作日 · 柔和铃声（上下滑动滚轮改时间）</small></div><button class="tg neu-inset" id="tg" role="switch" aria-checked="false"><i class="neu-raised"></i></button></div>
+  <div class="note neu-inset" id="note"><b>Alarm set</b><span id="rin">Rings in 8 h 30 min</span></div></section>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+/* 01 PIN：按一下沉一下，四个点填满就解锁 */
+let pin='';const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
+keys.forEach(k=>{const b=document.createElement('button');if(!k){b.style.visibility='hidden'}else{b.className='key neu-raised neu-press';b.textContent=k;b.onclick=()=>press(k)}$('#pad').appendChild(b)});
+function press(k){if(pin.length>=4&&k!=='⌫')return;pin=k==='⌫'?pin.slice(0,-1):pin+k;
+ [...$('#slots').children].forEach((s,i)=>s.classList.toggle('f',i<pin.length));$('#pinst').textContent='ENTER PASSCODE · '+pin.length+'/4';
+ if(pin.length===4){setTimeout(()=>{$('#slots').classList.add('ok');$('#lock').classList.add('open');$('#pinst').textContent='UNLOCKED · 2 秒后复位';
+  setTimeout(()=>{pin='';$('#slots').classList.remove('ok');$('#lock').classList.remove('open');[...$('#slots').children].forEach(s=>s.classList.remove('f'));$('#pinst').textContent='ENTER PASSCODE · 0/4'},2000)},250)}}
+/* 02 待办：凸 → 凹，按下去不弹回来 */
+const tasks=[['解锁手机','08:00'],['整理房间','09:30'],['出门跑步','10:30'],['听一期播客','15:00']];
+tasks.forEach(([t,h])=>{const r=document.createElement('div');r.className='row neu-raised';r.innerHTML=`<button class="box neu-raised" role="checkbox" aria-checked="false"></button><span>${t}</span><small>${h}</small>`;
+ const b=r.querySelector('button');b.onclick=()=>{const on=!b.classList.contains('is-on');b.classList.toggle('is-on',on);b.setAttribute('aria-checked',on);b.textContent=on?'✓':'';r.classList.toggle('done',on);r.querySelector('small').textContent=on?'DONE':h;todo()};$('#list').appendChild(r)});
+function todo(){const n=document.querySelectorAll('.box.is-on').length;$('#tp').style.width=n*25+'%';$('#tc').textContent=n+' / 4 completed';$('#tpc').textContent=n*25+'%'}
+/* 03 步数圆环：步数越多，凹槽里的光走得越远 */
+let st=1200;const C=2*Math.PI*94;
+function ring(){const f=Math.min(1,st/10000);$('#ring').setAttribute('stroke-dasharray',`${C*f} ${C}`);$('#steps').textContent=Math.round(st).toLocaleString('en-US');
+ $('#km').textContent=(f*7.2).toFixed(1);$('#kc').textContent=Math.round(f*420);$('#mn').textContent=Math.round(f*52);
+ $('#core').classList.toggle('goal',f>=1);$('#stl').textContent=f>=1?'GOAL REACHED':'STEPS / 10,000';$('#walk').textContent=f>=1?'重新开始':'+1,500 步'}
+$('#walk').onclick=()=>{if(st>=10000){st=0;ring();return}const from=st,to=Math.min(10000,st+1500),t0=performance.now();
+ (function tick(t){const k=Math.min(1,(t-t0)/600);st=from+(to-from)*(1-Math.pow(1-k,3));ring();if(k<1)requestAnimationFrame(tick)})(t0)};ring();
+/* 04 音量：凹轨道 + 凸滑块，拖着往右走光条变长 */
+let vol=.3;const eqN=26;for(let i=0;i<eqN;i++)$('#eq').appendChild(document.createElement('i'));
+function vset(v){vol=Math.max(0,Math.min(1,v));const w=$('#vt').clientWidth;$('#vk').style.left=(29+(w-58)*vol)+'px';$('#vf').style.width=(23+(w-58)*vol)+'px';$('#vn').textContent=Math.round(vol*100)+'%'}
+function vdrag(e){const r=$('#vt').getBoundingClientRect();vset((e.clientX-r.left-29)/(r.width-58))}
+$('#vt').onpointerdown=e=>{$('#vt').setPointerCapture(e.pointerId);vdrag(e);$('#vt').onpointermove=vdrag};$('#vt').onpointerup=()=>{$('#vt').onpointermove=null};
+(function eq(t){[...$('#eq').children].forEach((b,i)=>{const n=Math.abs(Math.sin(i*1.7+t/140)*.6+Math.sin(i*.53-t/190)*.4);b.style.height=(4+vol*52*n*(.5+.5*Math.sin(i/(eqN-1)*Math.PI)))+'px'});requestAnimationFrame(eq)})(0);
+addEventListener('resize',()=>vset(vol));vset(.3);
+/* 05 分段栏：凸起的滑块滑过去，列表跟着换 */
+const lists=[[['Moonrise','电影','#6E8DB7'],['Harbor','剧集','#4E9E9A'],['Paper Sky','电影','#C9707F'],['Tides','剧集','#86B886']],
+ [['Moonrise','电影','#6E8DB7'],['Paper Sky','电影','#C9707F'],['Low Tide','电影','#E9A65A'],['North Light','电影','#DE8460']],
+ [['Harbor','剧集','#4E9E9A'],['Tides','剧集','#86B886'],['Field Notes','剧集','#6E8DB7'],['Slow Roads','剧集','#E9A65A']]];
+function tiles(k){$('#tiles').innerHTML=lists[k].map((t,i)=>`<div class="tile neu-raised" style="animation-delay:${i*60}ms"><div class="poster" style="background:linear-gradient(160deg,${t[2]}cc,${t[2]}66)"></div><div><b>${t[0]}</b><span class="tag neu-inset" style="${t[1]==='电影'?'color:var(--rose)':''}">${t[1]}</span></div></div>`).join('')}
+[...$('#seg').querySelectorAll('button')].forEach((b,k)=>b.onclick=()=>{$('#seg').querySelectorAll('button').forEach(x=>x.classList.remove('act'));b.classList.add('act');
+ $('#th').style.left=`calc(6px + ${k} * (100% - 12px) / 3)`;$('#th').style.background=k===1?'linear-gradient(145deg,#F2DCE0,#E9C7CD)':'';tiles(k)});tiles(0);
+/* 06 闹钟：凹窗口里的滚轮一格一格滚，凸起的开关一按就定好 */
+let H=7,M=30;
+function wheel(el,v,step,mod){el.innerHTML='';for(let o=-2;o<=2;o++){const d=document.createElement('div');const n=((v+o*step)%mod+mod)%mod;d.textContent=String(n).padStart(2,'0');
+ d.style.top=(53+o*46-4)+'px';d.style.opacity=Math.max(0,1-Math.abs(o)*.55);d.style.transform=`scale(${1-Math.abs(o)*.22})`;el.appendChild(d)}}
+function alarm(){wheel($('#wh'),H,1,24);wheel($('#wm'),M,5,60);const h12=(H%12)||12;$('#at').textContent=`${h12}:${String(M).padStart(2,'0')} ${H<12?'AM':'PM'}`;
+ const now=new Date(),t=new Date(now);t.setHours(H,M,0,0);if(t<=now)t.setDate(t.getDate()+1);const mins=Math.round((t-now)/60000);$('#rin').textContent=`Rings in ${Math.floor(mins/60)} h ${mins%60} min`}
+function spin(el,isH){let y0=null,acc=0;el.onwheel=e=>{e.preventDefault();step(isH,e.deltaY>0?1:-1)};
+ el.onpointerdown=e=>{y0=e.clientY;el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(y0===null)return;acc+=y0-e.clientY;y0=e.clientY;while(Math.abs(acc)>30){step(isH,acc>0?1:-1);acc-=Math.sign(acc)*30}};el.onpointerup=()=>{y0=null;acc=0}}
+function step(isH,d){if(isH)H=(H+d+24)%24;else M=(M+d*5+60)%60;alarm()}
+spin($('#wh'),true);spin($('#wm'),false);alarm();
+$('#tg').onclick=()=>{const on=!$('#tg').classList.contains('on');$('#tg').classList.toggle('on',on);$('#tg').setAttribute('aria-checked',on);$('#bell').classList.toggle('on',on);$('#note').classList.toggle('show',on);alarm()};
+</script>
+</body></html>

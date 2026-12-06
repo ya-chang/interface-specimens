@@ -1,0 +1,33 @@
+<!-- 对比页：只用样式（backdrop-filter 磨砂 + 内阴影高光），没有折射 -->
+<view class="list" style="padding-top:{{top + 64}}px">
+  <block wx:for="{{rows}}" wx:key="t">
+    <image wx:if="{{index % 4 == 0}}" class="photo" src="/images/bg.jpg" mode="aspectFill"
+           style="height:{{index % 8 == 0 ? 420 : 300}}rpx" />
+    <view class="row">
+      <view class="tile" style="background:{{item.c}}">{{item.k}}</view>
+      <view class="txt">
+        <text class="t1">{{item.t}}</text>
+        <text class="t2">{{item.s}}</text>
+      </view>
+    </view>
+  </block>
+</view>
+
+<!-- 下面三个都是同一个 .glass 样式 -->
+<view class="seg glass" style="top:{{top}}px">
+  <view class="seg-i" bindtap="toWebGL">液态 WebGL</view>
+  <view class="seg-i on">磨砂 CSS</view>
+</view>
+
+<view class="card glass" style="top:{{top + 64}}px">
+  <text class="c1">磨砂玻璃</text>
+  <text class="c2">backdrop-filter + 半透明白 + 内阴影 · 没有折射</text>
+</view>
+
+<view class="tabbar glass">
+  <view class="tab-sel {{pressed ? 'pressed' : ''}}" style="transform:translateX({{tab * 100}}%)">
+    <view class="tab-pill {{pressed ? 'pressed' : ''}}"></view>
+  </view>
+  <view wx:for="{{tabs}}" wx:key="*this" class="tab-i {{tab == index ? 'on' : ''}}" data-i="{{index}}"
+        bindtouchstart="tabDown" bindtouchend="tabUp" bindtouchcancel="tabUp">{{item}}</view>
+</view>

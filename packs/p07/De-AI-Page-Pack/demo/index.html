@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>去 AI 味 · 实验台</title>
+<style>
+/* ============ 可以改的内容 ============ */
+:root {
+  --accent: #E0582B;   /* 唯一的强调色 */
+  --ink: #16181B;      /* 正文黑 */
+  --gray: #6B7078;     /* 次要文字 */
+  --line: #D9D6CF;     /* 分隔线 */
+  --paper: #FAF9F6;    /* 页面底色 */
+  --desk: #ECEAE5;     /* 实验台底色 */
+}
+/* ===================================== */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--desk); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+.mono { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+header.top { display: flex; align-items: baseline; justify-content: space-between; padding: 40px 0 8px; }
+header.top h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.5px; }
+header.top .meta { font-size: 13px; color: var(--gray); }
+.lead { color: var(--gray); max-width: 680px; margin-bottom: 8px; }
+section.blk { padding: 56px 0 8px; border-top: 1px solid var(--line); margin-top: 48px; }
+section.blk:first-of-type { border-top: 0; margin-top: 16px; padding-top: 24px; }
+.blk-h { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
+.blk-h .no { font-size: 14px; color: var(--accent); }
+.blk-h h2 { font-size: 24px; font-weight: 600; }
+.blk-h p { color: var(--gray); font-size: 14px; }
+
+/* ---------- toolbar ---------- */
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 0; }
+.bar button { font: inherit; font-size: 14px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: transform .18s cubic-bezier(.34,1.56,.64,1), background .15s; }
+.bar button:hover { transform: scale(1.03); }
+.bar button:active { transform: translateY(1px) scale(.99); }
+.bar button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.bar button.go { background: var(--accent); color: #fff; border-color: var(--accent); }
+.bar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
+.bar .tip { font-size: 13px; color: var(--gray); margin-left: auto; }
+.caption { min-height: 28px; margin-top: 14px; font-size: 17px; }
+.caption b { color: var(--accent); font-weight: 600; }
+
+/* ---------- stage (the 1280x720 page, scaled to fit) ---------- */
+.stage { position: relative; width: 100%; aspect-ratio: 1280 / 760; border-radius: 12px; overflow: hidden; background: #F1F0ED; border: 1px solid #D2CFC8; box-shadow: 0 20px 50px rgba(40,34,24,.12); }
+.chrome { position: absolute; left: 0; top: 0; width: 1280px; height: 40px; transform-origin: 0 0; }
+.chrome i { position: absolute; top: 14px; width: 12px; height: 12px; border-radius: 6px; background: #E2DFD9; border: 1px solid #CFCBC3; }
+.chrome .url { position: absolute; left: 440px; top: 8px; width: 400px; height: 24px; border-radius: 6px; background: #fff; border: 1px solid #DEDBD4; font: 12px/24px ui-monospace, Consolas, monospace; text-align: center; color: var(--gray); }
+.scaler { position: absolute; left: 0; top: 0; width: 1280px; height: 760px; transform-origin: 0 0; }
+.scaler > .pg { top: 40px; }
+
+/* ============ the demo page: 默认是「AI 味」，每个 s-* 类换掉一类默认值 ============ */
+.pg { position: absolute; left: 0; width: 1280px; height: 720px; overflow: hidden; background: #0E0B1E; color: #ECE8FF; font-family: Inter, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; --t: .6s; }
+.pg * { transition: color var(--t), background-color var(--t), opacity var(--t), box-shadow var(--t), border-color var(--t), left var(--t), top var(--t), font-size var(--t), letter-spacing var(--t), filter var(--t), border-radius var(--t); }
+.pg .blobs, .pg .grid, .pg .dots { position: absolute; inset: 0; pointer-events: none; }
+.pg .blobs b { position: absolute; border-radius: 50%; }
+.pg .blobs b:nth-child(1) { left: -200px; top: -260px; width: 760px; height: 620px; background: radial-gradient(closest-side, rgba(139,92,246,.75), transparent); }
+.pg .blobs b:nth-child(2) { left: 820px; top: -160px; width: 700px; height: 600px; background: radial-gradient(closest-side, rgba(59,130,246,.6), transparent); }
+.pg .blobs b:nth-child(3) { left: 380px; top: 420px; width: 640px; height: 480px; background: radial-gradient(closest-side, rgba(236,72,153,.42), transparent); }
+.pg .grid { background-image: linear-gradient(rgba(34,211,238,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.12) 1px, transparent 1px); background-size: 48px 48px; }
+.pg .dots i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #E9D5FF; box-shadow: 0 0 8px #8B5CF6; animation: tw 2.6s ease-in-out infinite; }
+@keyframes tw { 50% { opacity: .25; } }
+.pg .emo { font-style: normal; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; display: inline-block; }
+.pg .ic { display: none; }
+.pg .new { display: none; }
+.pg .gt { background: linear-gradient(90deg, #8B5CF6, #EC4899 50%, #3B82F6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.pg nav { position: absolute; left: 48px; right: 40px; top: 17px; height: 38px; display: flex; align-items: center; }
+.pg .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #8B5CF6, #22D3EE); box-shadow: 0 0 18px rgba(139,92,246,.8); margin-right: 10px; }
+.pg .brand { font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.pg .brand .emo { font-size: 18px; }
+.pg nav ul { list-style: none; display: flex; gap: 34px; margin-left: auto; margin-right: 32px; font-size: 16px; color: #A9A4CC; }
+.pg .cta { height: 38px; padding: 0 20px; line-height: 38px; border-radius: 19px; font-size: 15px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #8B5CF6, #EC4899); box-shadow: 0 0 24px rgba(236,72,153,.55); }
+.pg .hair { position: absolute; left: 0; right: 0; top: 72px; height: 1px; background: var(--line); opacity: 0; }
+
+.pg .hero { position: absolute; left: 0; width: 1280px; top: 84px; text-align: center; }
+.pg .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; font-size: 15px; color: #A9A4CC; background: rgba(255,255,255,.08); border: 1px solid rgba(139,92,246,.7); }
+.pg h1 { margin-top: 22px; font-size: 64px; line-height: 1.12; font-weight: 700; letter-spacing: 1px; filter: drop-shadow(0 0 22px rgba(139,92,246,.7)); }
+.pg h1 .emo { font-size: 54px; margin-right: 10px; vertical-align: 4px; }
+.pg .sub { margin-top: 22px; font-size: 20px; color: #A9A4CC; }
+.pg .btns { margin-top: 30px; display: inline-flex; gap: 16px; }
+.pg .b1, .pg .b2 { height: 52px; line-height: 52px; padding: 0 28px; border-radius: 26px; font-size: 18px; white-space: nowrap; }
+.pg .b1 { color: #fff; font-weight: 700; background: linear-gradient(90deg, #8B5CF6, #EC4899); box-shadow: 0 0 32px rgba(139,92,246,.7), 0 10px 30px rgba(0,0,0,.25); }
+.pg .b2 { color: #ECE8FF; background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.3); }
+
+.pg .cards { position: absolute; left: 100px; top: 500px; display: flex; gap: 30px; }
+.pg .card { position: relative; width: 340px; height: 172px; border-radius: 24px; padding: 24px; text-align: center; background: rgba(27,22,54,.75); border: 1.5px solid rgba(139,92,246,.8); box-shadow: 0 0 46px rgba(139,92,246,.5), 0 20px 50px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.2); backdrop-filter: blur(12px); }
+.pg .card .emo { font-size: 34px; line-height: 40px; }
+.pg .card .ic { width: 30px; height: 30px; }
+.pg .card h3 { margin-top: 10px; font-size: 22px; font-weight: 700; }
+.pg .card p { margin-top: 6px; font-size: 16px; color: #A9A4CC; }
+
+.pg .recon { position: absolute; left: 712px; top: 112px; width: 472px; height: 356px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); overflow: hidden; display: none; font-size: 14.5px; }
+.pg .recon .rh { height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.pg .recon .rh b { font-size: 16px; }
+.pg .recon .rh span, .pg .recon .rf { font-size: 13px; color: var(--gray); }
+.pg .recon table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pg .recon th { height: 36px; font-weight: 400; font-size: 12.5px; color: var(--gray); text-align: right; border-bottom: 1px solid var(--line); }
+.pg .recon td { height: 44px; text-align: right; border-bottom: 1px solid #EFEDE8; }
+.pg .recon th:first-child, .pg .recon td:first-child { text-align: left; padding-left: 20px; }
+.pg .recon th:last-child, .pg .recon td:last-child { padding-right: 20px; color: #9A9EA5; }
+.pg .recon tr.bad td { background: rgba(224,88,43,.07); }
+.pg .recon tr.bad td:last-child { color: var(--accent); font-weight: 600; }
+.pg .recon .rf { position: absolute; left: 20px; right: 20px; bottom: 14px; display: flex; justify-content: space-between; }
+.pg .recon .rf em { font-style: normal; color: var(--accent); }
+.pg .stores { position: absolute; left: 96px; top: 664px; display: none; gap: 28px; font-size: 15px; color: var(--ink); white-space: nowrap; }
+.pg .stores span { opacity: .72; }
+.pg .stores span:first-child { color: #9A9EA5; opacity: 1; }
+
+/* 01 颜色：删渐变，黑白灰 + 一个强调色（只给主按钮） */
+.pg.s-color { background: var(--paper); color: var(--ink); }
+.pg.s-color .blobs { opacity: 0; }
+.pg.s-color .gt { background: none; color: var(--ink); }
+.pg.s-color .logo { background: var(--ink); }
+.pg.s-color nav ul, .pg.s-color .sub, .pg.s-color .badge, .pg.s-color .card p { color: var(--gray); }
+.pg.s-color .cta { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+.pg.s-color .b1 { background: var(--accent); }
+.pg.s-color .b2 { color: var(--ink); border-color: rgba(22,24,27,.5); background: transparent; }
+.pg.s-color .badge { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.15); }
+.pg.s-color .card { background: #F3F2F7; border-color: #C9C6BF; }
+.pg.s-color .grid { background-image: linear-gradient(rgba(154,160,168,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(154,160,168,.12) 1px, transparent 1px); }
+.pg.s-color .dots i { background: #B8BCC2; }
+
+/* 02 emoji：全部拿掉，需要图标就用细线图标 */
+.pg.s-emoji .emo { display: none; }
+.pg.s-emoji .ic { display: block; }
+
+/* 03 装饰：发光、玻璃、多层阴影、渐变描边、赛博背景，一个不留；卡片不加框 */
+.pg.s-deco .grid, .pg.s-deco .dots { opacity: 0; }
+.pg.s-deco .logo, .pg.s-deco .cta, .pg.s-deco .b1 { box-shadow: none; }
+.pg.s-deco h1 { filter: none; }
+.pg.s-deco .card { box-shadow: none; backdrop-filter: none; border-color: transparent; background: transparent; }
+.pg.s-deco .logo { border-radius: 4px; }
+.pg.s-deco .cta, .pg.s-deco .b1, .pg.s-deco .b2 { border-radius: 8px; }
+.pg.s-deco .badge { border-color: transparent; padding-left: 0; padding-right: 0; background: transparent; }
+.pg.s-deco.s-color .hair { opacity: 1; }
+
+/* 04 排版：标题左对齐，层级靠字号和粗细 */
+.pg.s-layout nav { left: 96px; right: 96px; }
+.pg.s-layout .hero { left: 96px; width: 600px; text-align: left; top: 92px; }
+.pg.s-layout h1 { font-size: 80px; font-weight: 600; letter-spacing: -2px; }
+.pg.s-layout .sub { font-size: 21px; }
+.pg.s-layout .b2 { padding: 0 8px; border-color: transparent; }
+.pg.s-layout .cards { left: 96px; top: 548px; gap: 23px; }
+.pg.s-layout .card { text-align: left; padding: 4px 0 0; }
+
+/* 05 文案：删空话，写谁在用、省了多少时间、解决了哪件事 */
+.pg.s-copy .old { display: none; }
+.pg.s-copy .new { display: inline; }
+.pg.s-copy .brand .ai { display: none; }
+.pg.s-copy .card .emo, .pg.s-copy .card .ic { display: none; }
+.pg.s-copy .card h3 { margin-top: 0; font-size: 40px; font-weight: 600; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.pg.s-copy h1 { font-size: 64px; }
+.pg.s-copy.s-layout .recon { display: block; }
+.pg.s-copy.s-layout .stores { display: flex; }
+.pg.s-copy.s-layout .cards { border-top: 1px solid var(--line); padding-top: 22px; top: 520px; }
+
+/* ---------- compare ---------- */
+.cmp .half { position: absolute; inset: 0; }
+.cmp .knob { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--accent); cursor: ew-resize; touch-action: none; }
+.cmp .knob::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); }
+.cmp .lb { position: absolute; top: 52px; font-size: 14px; padding: 2px 10px; border-radius: 6px; background: rgba(250,249,246,.92); color: var(--gray); }
+.cmp .lb.r { color: var(--accent); }
+
+/* ---------- checklist ---------- */
+table.rules { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 15px; }
+table.rules th { text-align: left; font-weight: 500; font-size: 13px; color: var(--gray); padding: 12px 20px; border-bottom: 1px solid var(--line); }
+table.rules td { padding: 14px 20px; border-bottom: 1px solid #EFEDE8; vertical-align: top; }
+table.rules tr:last-child td { border-bottom: 0; }
+table.rules td:first-child { width: 90px; font-weight: 600; }
+table.rules td:nth-child(2) { color: var(--gray); text-decoration: line-through; text-decoration-color: var(--accent); width: 38%; }
+
+/* ---------- prompt ---------- */
+.prompt { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 28px 32px; }
+.prompt .ask { font-size: 22px; font-weight: 600; }
+.prompt ol { list-style: none; margin-top: 20px; border-top: 1px solid var(--line); }
+.prompt li { position: relative; display: flex; gap: 20px; align-items: center; height: 54px; border-bottom: 1px solid #EFEDE8; font-size: 17px; }
+.prompt li .n { width: 24px; color: var(--gray); font-size: 14px; }
+.prompt li .t { position: relative; transition: color .3s; }
+.prompt li .t::after { content: ""; position: absolute; left: -4px; top: 54%; height: 2px; width: 0; background: var(--accent); transition: width .35s cubic-bezier(.34,1.56,.64,1); }
+.prompt li .no { position: absolute; right: 8px; font-family: "Songti SC", "Noto Serif SC", SimSun, serif; font-weight: 800; font-size: 28px; color: var(--accent); opacity: 0; transform: scale(1.8) rotate(-8deg); transition: opacity .2s, transform .35s cubic-bezier(.34,1.56,.64,1); }
+.prompt li.x .t { color: var(--gray); }
+.prompt li.x .t::after { width: calc(100% + 8px); }
+.prompt li.x .no { opacity: 1; transform: scale(1) rotate(-8deg); }
+pre.copy { position: relative; margin-top: 20px; padding: 18px 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.7 ui-monospace, Consolas, "Microsoft YaHei", monospace; white-space: pre-wrap; }
+
+/* ---------- author ---------- */
+.author { padding: 40px 0 80px; }
+.author .name { font-family: "Songti SC", "Noto Serif SC", SimSun, serif; font-size: 44px; font-weight: 700; letter-spacing: 4px; }
+.author .line { width: 48px; height: 3px; background: var(--accent); margin: 18px 0; }
+.author p { color: var(--gray); }
+
+/* ---------- record mode (H) ---------- */
+body.rec header.top, body.rec .lead, body.rec section.blk:not(#s1), body.rec .bar, body.rec .blk-h { display: none; }
+body.rec section#s1 { padding: 0; margin: 0; }
+body.rec .wrap { max-width: none; padding: 0; }
+body.rec { background: var(--desk); display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+body.rec main { width: min(92vw, calc(88vh * 1280 / 760)); }
+body.rec .caption { text-align: center; font-size: 26px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>去 AI 味 · 实验台</h1>
+    <span class="meta mono">v1.0 · 画心人</span>
+  </header>
+  <p class="lead">同一个「AI 味」落地页，五类默认值一个一个换掉。点上面的按钮切换，看每一步改了什么。</p>
+
+  <section class="blk" id="s1">
+    <div class="blk-h"><span class="no mono">01</span><h2>实验台</h2><p>默认是 AI 给的样子，按顺序把默认值换掉</p></div>
+    <div class="stage" id="stage1"></div>
+    <div class="bar" id="bar">
+      <button data-s="color">01 颜色</button>
+      <button data-s="emoji">02 emoji</button>
+      <button data-s="deco">03 装饰</button>
+      <button data-s="layout">04 排版</button>
+      <button data-s="copy">05 文案</button>
+      <span class="sep"></span>
+      <button id="none">全部还原</button>
+      <button id="all">全部改掉</button>
+      <button id="play" class="go">▶ 自动演示</button>
+      <span class="tip mono">键盘 1–5 切换 · 空格演示 · H 录屏模式</span>
+    </div>
+    <div class="caption" id="cap"></div>
+  </section>
+
+  <section class="blk" id="s2">
+    <div class="blk-h"><span class="no mono">02</span><h2>前后对比</h2><p>拖动中间的竖线</p></div>
+    <div class="stage cmp" id="stage2"></div>
+  </section>
+
+  <section class="blk" id="s3">
+    <div class="blk-h"><span class="no mono">03</span><h2>反默认清单</h2><p>AI 不会主动放弃这些，得你一条条说</p></div>
+    <table class="rules">
+      <tr><th>类别</th><th>AI 的默认做法</th><th>换成</th></tr>
+      <tr><td>颜色</td><td>深色背景、紫蓝粉渐变、渐变文字</td><td>黑、白、灰，加一个强调色，只给最重要的那个按钮</td></tr>
+      <tr><td>emoji</td><td>标题前的小火箭，卡片上的小星星、小闪电</td><td>不放；需要图标就用 1.5px 细线图标</td></tr>
+      <tr><td>装饰</td><td>发光、玻璃质感、多层阴影、渐变描边、网格粒子背景</td><td>都不要；卡片不加框，用留白分开；需要分隔就用 1px 细线</td></tr>
+      <tr><td>排版</td><td>所有内容都居中，三张等宽卡片</td><td>标题左对齐；层级靠字号和粗细，不靠颜色和框</td></tr>
+      <tr><td>文案</td><td>一站式、赋能、释放无限可能、助力数字化转型</td><td>写具体的：谁在用、省了多少时间、解决了哪件事</td></tr>
+      <tr><td>动效</td><td>流光、扫光、粒子、爆炸入场</td><td>只留自然的弹性缓动；hover 微微放大，点击微微下沉</td></tr>
+      <tr><td>组件</td><td>大圆角、胶囊按钮、花哨滑块</td><td>圆角 8px 以内，边界清楚，用系统原生控件</td></tr>
+    </table>
+  </section>
+
+  <section class="blk" id="s4">
+    <div class="blk-h"><span class="no mono">04</span><h2>最好用的一句提示词</h2><p>先让 AI 列出默认做法，再一条一条否掉</p></div>
+    <div class="prompt">
+      <div class="ask">做页面之前，先列出你打算用的所有默认做法。</div>
+      <ol id="defs"></ol>
+      <div class="bar"><button id="sayno" class="go">逐条说不</button><button id="reset4">重来</button><button id="copy4">复制提示词</button></div>
+      <pre class="copy" id="ptext">在写任何代码之前，先列出你做这个页面打算用的所有默认做法：配色、背景、字体、图标、装饰效果、布局、按钮样式、动效、文案用词。每条一行，不要解释。
+我会逐条回复「保留」或「不要」，并告诉你换成什么。等我确认完，再开始写代码。</pre>
+    </div>
+  </section>
+
+  <section class="blk author" id="s5">
+    <div class="blk-h"><span class="no mono">05</span><h2>作者</h2></div>
+    <div class="name">画心人（simot0etf）</div>
+    <div class="line"></div>
+    <p>配套视频《AI 做的网页，怎么去掉 AI 味》。用法问题、定制需求，欢迎联系。</p>
+  </section>
+</main>
+
+<template id="tpl">
+  <div class="pg">
+    <div class="blobs"><b></b><b></b><b></b></div>
+    <div class="grid"></div>
+    <div class="dots"></div>
+    <nav>
+      <span class="logo"></span>
+      <span class="brand">小账本<span class="ai"> AI</span><i class="emo">✨</i></span>
+      <ul><li>产品</li><li>价格</li><li>案例</li><li>关于我们</li></ul>
+      <span class="cta">免费试用</span>
+    </nav>
+    <div class="hair"></div>
+    <div class="hero">
+      <span class="badge"><i class="emo">✨</i><span class="old">全新 AI 驱动 · 2.0 上线</span><span class="new">门店对账工具</span></span>
+      <h1><span class="old"><i class="emo">🚀</i><span class="gt">一站式赋能<br>释放无限可能</span></span><span class="new">门店对账，<br>两天缩到二十分钟。</span></h1>
+      <div class="sub"><span class="old">基于先进 AI 技术，助力企业数字化转型，开启增长新篇章</span><span class="new">连上收银机和银行流水，每一笔都自动对上。</span></div>
+      <div class="btns">
+        <span class="b1"><span class="old">立即开始 →</span><span class="new">免费试用 30 天</span></span>
+        <span class="b2"><span class="old">了解更多</span><span class="new">看看怎么用 →</span></span>
+      </div>
+    </div>
+    <div class="recon">
+      <div class="rh"><b>今日对账</b><span>11 月 16 日 · 5 家门店</span></div>
+      <table>
+        <tr><th>门店</th><th>收银</th><th>银行流水</th><th>差额</th></tr>
+        <tr><td>老街面馆</td><td>4,812.00</td><td>4,812.00</td><td>0.00</td></tr>
+        <tr><td>林记烘焙</td><td>2,365.50</td><td>2,365.50</td><td>0.00</td></tr>
+        <tr class="bad"><td>阿珍水果</td><td>1,907.30</td><td>1,907.29</td><td>-0.01</td></tr>
+        <tr><td>便民药房</td><td>3,140.00</td><td>3,140.00</td><td>0.00</td></tr>
+        <tr><td>拐角咖啡</td><td>1,276.80</td><td>1,276.80</td><td>0.00</td></tr>
+      </table>
+      <div class="rf"><span>已核对 4 / 5</span><em>1 笔待处理 →</em></div>
+    </div>
+    <div class="cards">
+      <div class="card"><i class="emo">⚡</i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l2-5h14l2 5"/><path d="M4 10v9h16v-9"/><path d="M10 19v-5h4v5"/></svg><h3><span class="old">极速高效</span><span class="new">1,200 家</span></h3><p><span class="old">全方位赋能业务增长</span><span class="new">小店每天都在用</span></p></div>
+      <div class="card"><i class="emo">🎯</i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><h3><span class="old">精准洞察</span><span class="new">3 小时</span></h3><p><span class="old">全方位赋能业务增长</span><span class="new">每天少花在对账上</span></p></div>
+      <div class="card"><i class="emo">💡</i><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.8-5"/></svg><h3><span class="old">智能驱动</span><span class="new">0.01 元</span></h3><p><span class="old">全方位赋能业务增长</span><span class="new">差一分钱也会标出来</span></p></div>
+    </div>
+    <div class="stores"><span>在用的门店</span><span>老街面馆</span><span>林记烘焙</span><span>阿珍水果</span><span>便民药房</span><span>拐角咖啡</span><span>东门菜场</span></div>
+  </div>
+</template>
+
+<script>
+const STEPS = ['color', 'emoji', 'deco', 'layout', 'copy'];
+const CAPS = {
+  none: 'AI 给的是它见过最多的样子。每个选择都是默认值，叠在一起就是 <b>AI 味</b>。',
+  color: '第一，颜色。渐变全删，只留黑白灰，加<b>一个强调色</b>，只给最重要的按钮。',
+  emoji: '第二，emoji。全部拿掉，需要图标就用<b>细线图标</b>。',
+  deco: '第三，装饰。发光、玻璃、阴影、渐变描边，<b>一个都不留</b>。',
+  layout: '第四，排版。标题<b>左对齐</b>，层级靠字号和粗细。',
+  copy: '第五，文案。写具体的：<b>谁在用，省了多少时间，解决了哪件事</b>。',
+  all: '改完再看，同一个页面，像是<b>一个人认真做出来的</b>。',
+};
+
+function makeStage(el) {
+  const chrome = document.createElement('div');
+  chrome.className = 'chrome';
+  chrome.innerHTML = '<i style="left:18px"></i><i style="left:38px"></i><i style="left:58px"></i><div class="url">xiaozhangben.com</div>';
+  const sc = document.createElement('div');
+  sc.className = 'scaler';
+  sc.appendChild(chrome);
+  const pg = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
+  const dots = pg.querySelector('.dots');
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('i');
+    const r = (k) => { const x = Math.sin((i + k) * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    d.style.left = (r(0) * 1280) + 'px'; d.style.top = (r(40) * 720) + 'px'; d.style.animationDelay = (-r(9) * 2.6) + 's';
+    dots.appendChild(d);
+  }
+  sc.appendChild(pg);
+  el.appendChild(sc);
+  return {sc, pg};
+}
+function fit(stage, sc) { sc.style.transform = `scale(${stage.clientWidth / 1280})`; }
+
+/* 01 实验台 */
+const st1 = document.getElementById('stage1');
+const A = makeStage(st1);
+const btns = [...document.querySelectorAll('#bar [data-s]')];
+const cap = document.getElementById('cap');
+function apply(on, capKey) {
+  STEPS.forEach((s) => A.pg.classList.toggle('s-' + s, on.includes(s)));
+  btns.forEach((b) => b.classList.toggle('on', on.includes(b.dataset.s)));
+  const key = capKey || (on.length === 0 ? 'none' : on.length === 5 ? 'all' : on[on.length - 1]);
+  cap.innerHTML = CAPS[key];
+}
+let cur = [];
+btns.forEach((b) => b.onclick = () => { stop(); const s = b.dataset.s; cur = cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]; apply(cur, cur.includes(s) ? s : null); });
+document.getElementById('none').onclick = () => { stop(); cur = []; apply(cur); };
+document.getElementById('all').onclick = () => { stop(); cur = [...STEPS]; apply(cur); };
+let timer = null;
+function stop() { clearTimeout(timer); timer = null; }
+function play() {
+  stop(); cur = []; apply(cur);
+  let i = 0;
+  const next = () => {
+    if (i < STEPS.length) { cur = STEPS.slice(0, ++i); apply(cur, STEPS[i - 1]); timer = setTimeout(next, 2600); }
+    else { apply(cur, 'all'); timer = null; }
+  };
+  timer = setTimeout(next, 2400);
+}
+document.getElementById('play').onclick = play;
+apply(cur);
+
+/* 02 前后对比 */
+const st2 = document.getElementById('stage2');
+const L = document.createElement('div'); L.className = 'half';
+const R = document.createElement('div'); R.className = 'half';
+st2.append(L, R);
+const BL = makeStage(L), BR = makeStage(R);
+STEPS.forEach((s) => BR.pg.classList.add('s-' + s));
+BR.pg.style.setProperty('--t', '0s');
+const knob = document.createElement('div'); knob.className = 'knob';
+const lbL = document.createElement('div'); lbL.className = 'lb'; lbL.textContent = '改之前'; lbL.style.left = '16px';
+const lbR = document.createElement('div'); lbR.className = 'lb r'; lbR.textContent = '改之后'; lbR.style.right = '16px';
+st2.append(knob, lbL, lbR);
+let pos = 0.5;
+function setPos(p) {
+  pos = Math.max(0, Math.min(1, p));
+  L.style.clipPath = `inset(0 ${(1 - pos) * 100}% 0 0)`;
+  R.style.clipPath = `inset(0 0 0 ${pos * 100}%)`;
+  knob.style.left = (pos * 100) + '%';
+}
+let drag = false;
+const move = (e) => { const r = st2.getBoundingClientRect(); setPos((e.clientX - r.left) / r.width); };
+st2.addEventListener('pointerdown', (e) => { drag = true; st2.setPointerCapture(e.pointerId); move(e); });
+st2.addEventListener('pointermove', (e) => { if (drag) move(e); });
+st2.addEventListener('pointerup', () => { drag = false; });
+setPos(0.5);
+
+/* 04 提示词 */
+const DEFS = ['深色背景 + 紫蓝渐变', '标题前面加一个小火箭', '三张等宽卡片，图标用 emoji', '卡片加玻璃质感和发光', '所有内容都居中', '文案：一站式赋能，释放无限可能'];
+const ol = document.getElementById('defs');
+DEFS.forEach((t, i) => { const li = document.createElement('li'); li.innerHTML = `<span class="n mono">${i + 1}</span><span class="t">${t}</span><span class="no">不</span>`; ol.appendChild(li); });
+let noTimer = [];
+document.getElementById('sayno').onclick = () => { reset4(); [...ol.children].forEach((li, i) => noTimer.push(setTimeout(() => li.classList.add('x'), 300 + i * 420))); };
+function reset4() { noTimer.forEach(clearTimeout); noTimer = []; [...ol.children].forEach((li) => li.classList.remove('x')); }
+document.getElementById('reset4').onclick = reset4;
+document.getElementById('copy4').onclick = (e) => {
+  const t = document.getElementById('ptext').textContent;
+  const done = () => { e.target.textContent = '已复制'; setTimeout(() => e.target.textContent = '复制提示词', 1400); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => { prompt('复制下面的文字', t); });
+  else prompt('复制下面的文字', t);
+};
+
+/* 尺寸、键盘 */
+function refit() { fit(st1, A.sc); fit(st2, BL.sc); fit(st2, BR.sc); }
+window.addEventListener('resize', refit);
+new ResizeObserver(refit).observe(st1);
+refit();
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (k >= '1' && k <= '5') btns[+k - 1].click();
+  else if (k === ' ') { e.preventDefault(); play(); }
+  else if (k === 'h') { document.body.classList.toggle('rec'); setTimeout(refit, 30); }
+});
+</script>
+</body>
+</html>

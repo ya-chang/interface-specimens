@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>最简拖拽回弹</title>
+<style>
+  body { margin:0; height:100vh; display:grid; place-items:center; background:#121214; }
+  .card { width:260px; height:170px; border-radius:36px; touch-action:none; cursor:grab;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.5);
+    backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    box-shadow:0 30px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6); position:relative; overflow:hidden; }
+  .card::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:var(--g,0);
+    background:radial-gradient(160px 110px at var(--x,50%) var(--y,50%), rgba(255,245,225,.55), transparent 70%); }
+  .blob { position:fixed; border-radius:50%; z-index:-1; }
+</style>
+<div class="blob" style="left:20%;top:25%;width:220px;height:220px;background:#F2B544"></div>
+<div class="blob" style="left:55%;top:50%;width:260px;height:260px;background:#E8743B"></div>
+<div class="card" id="c"></div>
+<script>
+// 画心人（simot0etf）· 液态玻璃拖拽实验台：DOM 版，没有 WebGL，复制就能用
+const el = document.getElementById('c');
+const rubber = (x, d, c = 0.55) => Math.sign(x) * (1 - 1 / ((Math.abs(x) * c) / d + 1)) * d;
+const follow = (raw, b, d) => { const e = Math.abs(raw) - b; return e <= 0 ? raw : Math.sign(raw) * (b + rubber(e, d)); };
+let x = 0, y = 0, vx = 0, vy = 0, down = false, sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, g = 0;
+el.onpointerdown = (e) => { down = true; el.setPointerCapture(e.pointerId); sx = e.clientX - x; sy = e.clientY - y; lx = e.clientX; ly = e.clientY; lt = performance.now(); };
+el.onpointermove = (e) => {
+  const r = el.getBoundingClientRect(); el.style.setProperty('--x', e.clientX - r.left + 'px'); el.style.setProperty('--y', e.clientY - r.top + 'px');
+  if (!down) return; const t = performance.now(), dt = Math.max(1, t - lt) / 1000;
+  vx = (e.clientX - lx) / dt; vy = (e.clientY - ly) / dt; lx = e.clientX; ly = e.clientY; lt = t;
+  x = follow(e.clientX - sx, 40, 220); y = follow(e.clientY - sy, 40, 160);
+};
+el.onpointerup = el.onpointercancel = () => (down = false);
+let prev = performance.now();
+(function loop(now) {
+  const dt = Math.min(0.033, (now - prev) / 1000); prev = now;
+  if (!down) { const w0 = 2 * Math.PI / 0.5, z = 0.7; for (let i = 0; i < 8; i++) { const h = dt / 8; vx += (-w0 * w0 * x - 2 * z * w0 * vx) * h; vy += (-w0 * w0 * y - 2 * z * w0 * vy) * h; x += vx * h; y += vy * h; } }
+  g += ((down ? 1 : 0) - g) * Math.min(1, dt * 8); el.style.setProperty('--g', g.toFixed(3));
+  el.style.transform = `translate(${x}px, ${y}px)`;
+  requestAnimationFrame(loop);
+})(prev);
+</script>

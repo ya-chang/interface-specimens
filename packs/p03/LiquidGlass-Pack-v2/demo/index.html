@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>液态玻璃 v2 · 真折射 + 四个控件 — 画心人</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #f4efea; color: #1e1b19; }
+  .wrap { display: flex; gap: 0; min-height: 100vh; }
+  .stage { position: relative; flex: 1; min-width: 0; height: 100vh; overflow: hidden; touch-action: none; user-select: none; }
+  #glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ov { position: absolute; pointer-events: none; color: #fff; text-shadow: 0 1px 8px rgba(20,30,70,.35); font-weight: 800; white-space: nowrap; }
+  .panel { width: 340px; flex: none; padding: 36px 30px; overflow: auto; height: 100vh; }
+  .eyebrow { font-size: 12px; letter-spacing: 3px; color: #8f857e; }
+  h1 { font-size: 26px; margin: 8px 0 20px; }
+  label { display: block; font-size: 14px; margin-top: 16px; color: #3a3330; }
+  label span { float: right; font-family: Consolas, monospace; color: #a0968f; }
+  input[type=range] { width: 100%; accent-color: #1e1b19; }
+  .tip { font-size: 13px; color: #8f857e; line-height: 1.7; margin-top: 22px; }
+  .contact { margin-top: 30px; padding: 16px; border-radius: 14px; background: #fff; font-size: 14px; line-height: 1.8; }
+  .err { position: absolute; inset: 0; display: none; place-items: center; background: #222; color: #fff; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="glass"></canvas>
+    <div class="ov" id="cardText"></div>
+    <div id="tabs"></div>
+    <div class="ov" id="rowToggle" style="color:#1d2433;text-shadow:none">液态玻璃效果</div>
+    <div class="ov" id="rowSlider" style="color:#1d2433;text-shadow:none">音量 · 画心人播客</div>
+    <div class="err" id="err">当前浏览器不支持 WebGL</div>
+  </div>
+  <div class="panel">
+    <div class="eyebrow">LIQUID GLASS PACK v2.0</div>
+    <h1>真折射 · 四个控件</h1>
+    <label>strength 折射强度 <span id="v-strength"></span><input type="range" id="strength" min="0" max="120" value="48"></label>
+    <label>chroma 色散强度 <span id="v-chroma"></span><input type="range" id="chroma" min="0" max="30" value="12"></label>
+    <label>blur 内部模糊 px <span id="v-blur"></span><input type="range" id="blur" min="0" max="4" step="0.1" value="1.2"></label>
+    <label>band 折射带宽 px <span id="v-band"></span><input type="range" id="band" min="10" max="140" value="60"></label>
+    <label>edgeWidth 白边 px <span id="v-edgeW"></span><input type="range" id="edgeW" min="0" max="4" step="0.1" value="1.5"></label>
+    <label>edgeOpacity 白边透明度 <span id="v-edgeOp"></span><input type="range" id="edgeOp" min="0" max="1" step="0.01" value="0.85"></label>
+    <label>弹簧刚度 k <span id="v-k"></span><input type="range" id="k" min="50" max="800" value="300"></label>
+    <label>阻尼比 ζ <span id="v-z"></span><input type="range" id="z" min="0.1" max="1" step="0.05" value="0.5"></label>
+    <div class="tip">
+      · 拖玻璃卡片：拖到哪里，哪里的背景被弯折<br>
+      · 底部标签栏：点击或左右拖动指示器<br>
+      · 开关：按住变玻璃珠，松手切换<br>
+      · 滑块：拖动时变放大镜<br>
+      · 同屏玻璃 ≤ 5 块；像素参数 × min(devicePixelRatio, 2)
+    </div>
+    <div class="contact">
+      <b>作者：画心人（simot0etf）</b><br>
+      本包配套视频《液态玻璃第二期：真折射 + 四个控件》。<br>
+      用法问题、定制需求，欢迎联系。
+    </div>
+  </div>
+</div>
+<script id="vs" type="x-shader/x-vertex">
+// 液态玻璃 · 顶点着色器（全屏四边形）— 画心人 · MIT
+attribute vec2 a;
+varying vec2 vUv;
+void main() { vUv = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }
+</script>
+<script id="fs" type="x-shader/x-fragment">
+// 液态玻璃 · 片元着色器 — 画心人 · LiquidGlass-Pack v2.0 · MIT
+// 圆角矩形 SDF（可平滑融合）→ 边缘折射 → RGB 分通道色散 → 5 点约 1px 模糊 → 细白边 + 边缘光。无阴影。
+// 坐标：像素，原点左上。uR[i] = (中心x, 中心y, 半宽, 半高)；uS[i] = (圆角, 磨砂0~1, 放大倍数, 折射倍数)
+// uT[i] = (图层 0/1, 着色 0~1, -, -)；uP = (strength 折射, chroma 色散, blur 模糊px, band 折射带宽px)
+// uE = (edgeWidth 白边px, edgeOpacity, 光源角度rad, 边缘光强度)；uM = (融合半径px, 全局着色)
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uRes; uniform int uN;
+uniform vec4 uR[8]; uniform vec4 uS[8]; uniform vec4 uT[8];
+uniform vec4 uP; uniform vec4 uE; uniform vec2 uM; varying vec2 vUv;
+float sdRB(vec2 p, vec2 b, float r){ r = min(r, min(b.x, b.y)); vec2 q = abs(p) - b + r; return min(max(q.x,q.y),0.) + length(max(q,0.)) - r; }
+float smin(float a, float b, float k){ if(k <= .01) return min(a,b); float h = clamp(.5 + .5*(b-a)/k, 0., 1.); return mix(b,a,h) - k*h*(1.-h); }
+float scene(vec2 p, float L){ float d = 1e5; for(int i=0;i<8;i++){ if(i>=uN) break; if(abs(uT[i].x-L)>.5) continue; d = smin(d, sdRB(p-uR[i].xy, uR[i].zw, uS[i].x), uM.x); } return d; }
+vec3 tap(vec2 px, vec2 ca){ vec2 u = px/uRes; vec2 c = ca/uRes; return vec3(texture2D(uTex, clamp(u+c,.001,.999)).r, texture2D(uTex, clamp(u,.001,.999)).g, texture2D(uTex, clamp(u-c,.001,.999)).b); }
+vec4 glass(vec2 p, float L){
+  float d = scene(p, L); if(d > 3.) return vec4(0.);
+  float e = 1.5; vec2 g = normalize(vec2(scene(p+vec2(e,0.),L)-scene(p-vec2(e,0.),L), scene(p+vec2(0.,e),L)-scene(p-vec2(0.,e),L)) + 1e-6);
+  float best = 1e5; vec4 R = uR[0]; vec4 S = uS[0]; vec4 Tt = uT[0];
+  for(int i=0;i<8;i++){ if(i>=uN) break; if(abs(uT[i].x-L)>.5) continue; float di = sdRB(p-uR[i].xy, uR[i].zw, uS[i].x); if(di<best){ best=di; R=uR[i]; S=uS[i]; Tt=uT[i]; } }
+  float t = clamp(-d/max(uP.w,1.), 0., 1.); float k = pow(1. - pow(t, .30), 2.);
+  vec2 q = p; if(S.z > 1.001) q = R.xy + (p - R.xy)/S.z;
+  vec2 refr = -g*k*uP.x*S.w; vec2 ca = -g*k*uP.y*S.w; vec2 bp = q + refr; float bs = uP.z;
+  vec3 s = tap(bp,ca) + tap(bp+vec2(bs,0.),ca) + tap(bp-vec2(bs,0.),ca) + tap(bp+vec2(0.,bs),ca) + tap(bp-vec2(0.,bs),ca); s /= 5.;
+  vec3 col = s*1.06 + vec3(.015,.025,.048);
+  col += smoothstep(R.w*.35, -R.w*1.1, p.y-R.y) * vec3(.055,.075,.105);
+  col = mix(col, vec3(.97,.98,1.), S.y*.85);
+  col = mix(col, vec3(.88,.94,1.), max(uM.y, Tt.y));
+  vec2 Ld = vec2(cos(uE.z), sin(uE.z)); float rim = 1. - smoothstep(0., 7., -d);
+  col += uE.w * rim * pow(max(dot(g, Ld), 0.), 2.);
+  col += uE.w * .45 * rim * pow(max(dot(g, -Ld), 0.), 3.);
+  float line = 1. - smoothstep(0., uE.x, abs(d)); col = mix(col, vec3(1.), line*uE.y);
+  float inside = 1. - smoothstep(-.8, .8, d);
+  return vec4(col, max(inside, line*uE.y));
+}
+void main(){
+  vec2 p = vUv*uRes; vec3 c = texture2D(uTex, vUv).rgb;
+  vec4 a = glass(p, 0.); c = mix(c, a.rgb, a.a);
+  vec4 b = glass(p, 1.); c = mix(c, b.rgb, b.a);
+  gl_FragColor = vec4(c, 1.);
+}
+</script>
+<script>
+/* LiquidGlass-Pack v2.0 demo — 画心人 · MIT. 一个 WebGL 画布 + 5 块玻璃：卡片、标签栏、指示器、开关珠、滑块珠。 */
+const stage = document.getElementById('stage'), cv = document.getElementById('glass');
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const gl = cv.getContext('webgl', {premultipliedAlpha: false});
+if (!gl) document.getElementById('err').style.display = 'grid';
+const P = {};
+for (const id of ['strength', 'chroma', 'blur', 'band', 'edgeW', 'edgeOp', 'k', 'z']) {
+  const el = document.getElementById(id), out = document.getElementById('v-' + id);
+  const upd = () => { P[id] = parseFloat(el.value); out.textContent = el.value; };
+  el.addEventListener('input', upd); upd();
+}
+
+/* ---------- WebGL setup ---------- */
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, document.getElementById('vs').textContent));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
+const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+const U = {}; for (const n of ['uTex', 'uRes', 'uN', 'uR', 'uS', 'uT', 'uP', 'uE', 'uM']) U[n] = gl.getUniformLocation(prog, n);
+const off = document.createElement('canvas'), ctx = off.getContext('2d');
+
+/* ---------- spring (semi-implicit Euler): a = -k(x - target) - 2ζ√k·v ---------- */
+function Spring(x, k, z) { return {x, v: 0, target: x, k, z}; }
+function step(s, dt, k = P.k, z = P.z) { const a = -k * (s.x - s.target) - 2 * z * Math.sqrt(k) * s.v; s.v += a * dt; s.x += s.v * dt; }
+
+/* ---------- state ---------- */
+let W = 0, H = 0;
+const card = {x: 0, y: 0, w: 360, h: 220, drag: null};
+const TABS = ['首页', '发现', '消息', '我的'];
+const tab = {pos: Spring(0, 300, 0.5), press: Spring(0, 1000, 1), drag: null, idx: 0};
+const tog = {on: false, frac: Spring(0, 1000, 1), press: Spring(0, 1000, 1), sx: Spring(1, 250, 0.6), sy: Spring(1, 250, 0.7), down: false};
+const sld = {v: 0.35, press: Spring(0, 1000, 1), drag: false};
+const L = {};
+function layout() {
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); off.width = cv.width; off.height = cv.height;
+  if (!card.x) { card.x = W * 0.3; card.y = H * 0.3; }
+  L.bar = {x: W / 2, y: H - 70, w: Math.min(520, W - 40), h: 92};
+  L.panel = {x: W * 0.68, y: H * 0.42, w: Math.min(440, W * 0.5), h: 260};
+  L.track = {x: L.panel.x + L.panel.w / 2 - 50 - 88, y: L.panel.y - 60, w: 88, h: 40};
+  L.slider = {x: L.panel.x - L.panel.w / 2 + 40, y: L.panel.y + 70, w: L.panel.w - 80};
+  const tabsEl = document.getElementById('tabs'); tabsEl.innerHTML = '';
+  TABS.forEach((t, i) => { const d = document.createElement('div'); d.className = 'ov'; d.textContent = t; d.id = 'tab' + i; d.style.fontSize = '15px'; tabsEl.appendChild(d); });
+}
+window.addEventListener('resize', layout); layout();
+
+/* ---------- backdrop (anything works: image, video, canvas, DOM snapshot) ---------- */
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function paint(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e3edfc'); g.addColorStop(0.4, '#b4d0f7'); g.addColorStop(0.75, '#79abf0'); g.addColorStop(1, '#f2c4e0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.filter = 'blur(40px)';
+  [[0.15, 0.2, '#ffffffc0'], [0.8, 0.75, '#ffffff99'], [0.55, 0.5, '#4f8cf0aa'], [0.2, 0.85, '#ff9ec9aa']].forEach(([x, y, c], i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(W * x + 40 * Math.sin(t * 0.3 + i), H * y, W * 0.22, H * 0.12, -0.4, 0, 7); ctx.fill(); });
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `800 ${Math.min(W * 0.16, 220)}px Inter, "Segoe UI", Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Glass', W * 0.32, H * 0.55); ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; for (let y = 60; y < H; y += 70) ctx.fillRect(0, y, W, 1.5);
+  // settings panel (painted, so the glass beads refract it)
+  const p = L.panel; ctx.fillStyle = 'rgba(255,255,255,.6)'; rr(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 30); ctx.fill();
+  const f = tog.frac.x; ctx.fillStyle = `rgb(${205 - 153 * f | 0},${210 - 11 * f | 0},${220 - 131 * f | 0})`; rr(L.track.x, L.track.y - L.track.h / 2, L.track.w, L.track.h, 20); ctx.fill();
+  const s = L.slider; ctx.fillStyle = 'rgba(30,40,60,.18)'; rr(s.x, s.y - 5, s.w, 10, 5); ctx.fill();
+  ctx.fillStyle = '#3d7ff0'; rr(s.x, s.y - 5, Math.max(10, sld.v * s.w), 10, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(30,40,60,.45)'; for (let i = 0; i <= 10; i++) ctx.fillRect(s.x + s.w * i / 10 - 1, s.y + 16, 2, i % 5 ? 7 : 13);
+}
+
+/* ---------- pointer ---------- */
+const inRect = (px, py, r) => Math.abs(px - r.x) < r.w / 2 && Math.abs(py - r.y) < r.h / 2;
+const tabW = () => (L.bar.w - 16) / 4;
+stage.addEventListener('pointerdown', (e) => {
+  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; stage.setPointerCapture(e.pointerId);
+  if (inRect(x, y, L.bar)) { tab.drag = {x0: x, p0: tab.pos.x, moved: false}; tab.press.target = 1; return; }
+  const kx = L.track.x + 20 + tog.frac.x * (L.track.w - 40);
+  if (Math.hypot(x - kx, y - L.track.y) < 40) { tog.down = true; tog.press.target = 1; tog.sx.v += 3; tog.sy.v -= 3; return; }
+  const sx = L.slider.x + sld.v * L.slider.w;
+  if (Math.abs(y - L.slider.y) < 40 && x > L.slider.x - 30 && x < L.slider.x + L.slider.w + 30) { sld.drag = true; sld.press.target = 1; sld.v = Math.min(1, Math.max(0, (x - L.slider.x) / L.slider.w)); return; }
+  if (inRect(x, y, card)) card.drag = {dx: x - card.x, dy: y - card.y};
+});
+stage.addEventListener('pointermove', (e) => {
+  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (tab.drag) { const p = Math.min(3, Math.max(0, tab.drag.p0 + (x - tab.drag.x0) / tabW())); if (Math.abs(x - tab.drag.x0) > 4) tab.drag.moved = true; tab.pos.v = (p - tab.pos.x) * 60; tab.pos.x = p; tab.pos.target = p; }
+  if (sld.drag) sld.v = Math.min(1, Math.max(0, (x - L.slider.x) / L.slider.w));
+  if (card.drag) { card.x = x - card.drag.dx; card.y = y - card.drag.dy; }
+});
+stage.addEventListener('pointerup', (e) => {
+  const r = stage.getBoundingClientRect(), x = e.clientX - r.left;
+  if (tab.drag) { tab.idx = tab.drag.moved ? Math.round(tab.pos.x) : Math.min(3, Math.max(0, Math.floor((x - (L.bar.x - L.bar.w / 2 + 8)) / tabW()))); tab.pos.target = tab.idx; tab.press.target = 0; tab.drag = null; }
+  if (tog.down) { tog.on = !tog.on; tog.frac.target = tog.on ? 1 : 0; tog.press.target = 0; tog.sx.v -= 4; tog.sy.v += 4; tog.down = false; }
+  if (sld.drag) { sld.drag = false; sld.press.target = 0; }
+  card.drag = null;
+});
+
+/* ---------- frame ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now; const t = now / 1000;
+  step(tab.pos, dt); step(tab.press, dt, 1000, 1); step(tog.frac, dt, 1000, 1); step(tog.press, dt, 1000, 1); step(tog.sx, dt, 250, 0.6); step(tog.sy, dt, 250, 0.7); step(sld.press, dt, 1000, 1);
+  paint(t);
+  // shapes (CSS px → device px)
+  const tw = tabW(), b = L.bar, st = Math.min(0.5, Math.abs(tab.pos.v) * 0.06), sc = 1 + 0.3 * tab.press.x;
+  const ix = b.x - b.w / 2 + 8 + tw * (tab.pos.x + 0.5);
+  const kx = L.track.x + 20 + tog.frac.x * (L.track.w - 40), kp = tog.press.x, ks = (34 + 22 * kp);
+  const sp = sld.press.x, sxp = L.slider.x + sld.v * L.slider.w;
+  const shapes = [
+    [card.x, card.y, card.w, card.h, 48, 0, 1, 1, 0, 0],
+    [b.x, b.y, b.w, b.h, b.h / 2, 0, 1, 1, 0, 0.1],
+    [ix, b.y, (tw - 8) * (1 + st) * sc, (b.h - 16) * (1 - st * 0.35) * sc, 40, 0, 1.12, 1, 1, 0.08],
+    [kx, L.track.y, ks * tog.sx.x, ks * tog.sy.x, ks, 1 - kp, 1 + 0.25 * kp, 1.3, 0, 0],
+    [sxp, L.slider.y, 40 * (1 + 0.9 * sp) * 1.25, 40 * (1 + 0.9 * sp) * 0.9, 40, 1 - sp, 1 + 0.9 * sp, 1, 0, 0],
+  ];
+  const R = new Float32Array(32), S = new Float32Array(32), T = new Float32Array(32);
+  shapes.forEach((s, i) => { R.set([s[0] * DPR, s[1] * DPR, s[2] * DPR / 2, s[3] * DPR / 2], i * 4); S.set([s[4] * DPR, s[5], s[6], s[7]], i * 4); T.set([s[8], s[9], 0, 0], i * 4); });
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off);
+  gl.uniform1i(U.uTex, 0); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform1i(U.uN, shapes.length);
+  gl.uniform4fv(U.uR, R); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uT, T);
+  gl.uniform4f(U.uP, P.strength * DPR, P.chroma * DPR, P.blur * DPR, P.band * DPR);
+  gl.uniform4f(U.uE, P.edgeW * DPR, P.edgeOp, -2.2 + Math.sin(t * 0.5) * 0.6, 0.35);
+  gl.uniform2f(U.uM, 0, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  // DOM labels follow the glass
+  const ct = document.getElementById('cardText'); ct.style.left = card.x - card.w / 2 + 30 + 'px'; ct.style.top = card.y - 20 + 'px'; ct.innerHTML = '<div style="font-size:14px;opacity:.85">YeMotion · 第二期</div><div style="font-size:40px">画心人</div>';
+  TABS.forEach((_, i) => { const d = document.getElementById('tab' + i); d.style.left = (b.x - b.w / 2 + 8 + tw * (i + 0.5)) + 'px'; d.style.top = b.y + 'px'; d.style.transform = 'translate(-50%,-50%)'; d.style.color = Math.abs(tab.pos.x - i) < 0.5 ? '#2f6fe0' : '#24324a'; d.style.textShadow = 'none'; });
+  const rt = document.getElementById('rowToggle'); rt.style.left = L.panel.x - L.panel.w / 2 + 30 + 'px'; rt.style.top = L.track.y - 12 + 'px';
+  const rs = document.getElementById('rowSlider'); rs.style.left = L.slider.x + 'px'; rs.style.top = L.slider.y - 46 + 'px';
+  requestAnimationFrame(frame);
+}
+if (gl) requestAnimationFrame(frame);
+</script>
+</body>
+</html>
